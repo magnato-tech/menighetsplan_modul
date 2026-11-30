@@ -75,7 +75,12 @@ const { cms } = vi.hoisted(() => ({
 }));
 vi.mock("../src/context/CmsContext", () => ({ useCms: () => cms }));
 vi.mock("../src/hooks/useExternalCalendarQueue", () => ({ useExternalCalendarPending: () => 0 }));
-vi.mock("../src/hooks/useMemberProposals", () => ({ usePendingProposalCounts: () => new Map() }));
+vi.mock("../src/hooks/useMemberProposals", () => ({ usePendingProposalCounts: () => new Map(), useAllMemberProposals: () => [] }));
+// The overview's card «Aktivitet per dag» reads the planning data and the site counts: none here
+vi.mock("../src/context/FirebaseDataContext", () => ({
+  useFirebase: () => ({ gatherings: [], tasks: [], assignments: [], volunteerRoles: [], groupMessages: [] }),
+}));
+vi.mock("../src/services/siteTraffic", () => ({ subscribeSiteTraffic: () => () => {} }));
 vi.mock("../src/hooks/useMembershipApplications", () => ({ useMembershipApplications: () => [] }));
 vi.mock("../src/hooks/useMembershipClerkTasks", () => ({ useMembershipClerkTasks: () => [] }));
 vi.mock("../src/services/stockImages", () => ({ listStockImages: vi.fn().mockResolvedValue([]) }));

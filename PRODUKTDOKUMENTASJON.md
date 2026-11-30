@@ -2425,7 +2425,18 @@ Bestilt av produkteier: se hva som skjer i løsningen, om gruppelederne har vær
 * **I demoen** er tidspunktene for innlogging og for oppgavene funnet på (`exampleAccounts`, `exampleStamps`), og siden sier det.
 * **Neste trinn, ikke bestilt:** en logg over hvem som gjør hva. Krever nye regler og avklaring om personvern.
 
- og akseptansekriterier
+### Aktivitet per dag i Oversikt *(bygget 30. november 2026, ikke sluppet)*
+
+Bestilt av produkteier: se hvor stor aktivitet det er i løsningen, dag for dag.
+
+* **Et kort på Oversikt**, under tallene, bare for administratorer og på nivået med planlegger. Valg mellom 14, 30 (vises først) og 90 dager, og «I dag» øverst.
+* **To diagrammer:** «Åpnet Min side» (dagens summer, høyst én gang per nettleser per dag, uten navn, telt fra 24. november) og «Gjort i løsningen» (hendelsene fra siden Aktivitet, talt per dag i norsk tid). Trykk på en dag viser tallene, og en knapp går til Aktivitet.
+* **Det som ikke er sikkert:** bare siste endring på en oppgave huskes, så eldre dager kan vise for lite, og mange oppgaver lagt inn samtidig gir en høy søyle.
+* **I demoen** er tallene funnet på. Ingenting nytt lagres, og databasereglene er ikke endret.
+
+---
+
+## 15. Skjermkrav og akseptansekriterier
 
 ### 15.1 Skjermkrav for adminpanelet
 
