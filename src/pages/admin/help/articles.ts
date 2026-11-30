@@ -444,9 +444,10 @@ const oversikt: HelpArticle = {
     "Trykk på et arrangement for å åpne bemanningen.",
     "Tallene viser arrangementer framover og det som må ordnes de neste fire ukene.",
     "Hurtighandlingene på PC: **Opprett ny gudstjeneste eller samling**, **Forfall og ubesatte oppgaver** og **Administrer frivillige, ledere og deltakere**.",
+    "Administratorer ser kortet **Aktivitet per dag** under tallene: hvor mange som har åpnet Min side, og hvor mange ting som er gjort, per dag. **Se detaljene i Aktivitet** går til siden Aktivitet.",
   ],
   godt: "**Åpne offentlig nettside** og **Gå til Min Side** står i menyen til venstre. På PC står **Min Side** også øverst på Oversikt, ved siden av **Se nettsiden live**, så du raskt ser det menigheten ser.",
-  seOgsa: ["bemanning", "oppgaver", "arrangementer"],
+  seOgsa: ["bemanning", "oppgaver", "arrangementer", "aktivitet"],
 };
 
 const arrangementer: HelpArticle = {

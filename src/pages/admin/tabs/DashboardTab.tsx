@@ -33,6 +33,7 @@ import { useLevel } from "../../../hooks/useLevel";
 import { hasPlanner } from "../../../utils/level";
 import { countPages } from "../../../utils/menu";
 import { WeekOnWebsiteCard } from "./dashboard/WeekOnWebsiteCard";
+import { ActivityPerDayCard } from "./dashboard/ActivityPerDayCard";
 import { LoginProblemNotice } from "./dashboard/LoginProblemNotice";
 import { useMembershipClerkTasks } from "../../../hooks/useMembershipClerkTasks";
 import { canManageMembershipApplications } from "../membershipClerk";
@@ -69,6 +70,8 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({ studio, area, webEdi
   const publicGatheringsCount = countPublicGatherings(adminGatherings);
   const withPlanner = hasPlanner(useLevel());
   const planning = area === "planlegging";
+  // The card «Aktivitet per dag»: administrators only, and only where the planner is
+  const showActivityPerDay = planning && withPlanner && currentUser.globalRole === "admin";
   const pageCounts = countPages(pages);
   const nameOf = (personId: string) => studio.adminPersons?.find((entry) => entry.person?.id === personId)?.person?.name;
   // The menu on a phone: the same entries as the side menu shows for this part
@@ -244,6 +247,9 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({ studio, area, webEdi
         )}
 
       </div>
+
+      {/* For administrators with the planner: what was opened and done per day. Shown on every screen size. */}
+      {showActivityPerDay && <ActivityPerDayCard studio={studio} onTabChange={onTabChange} />}
 
       {!planning && (
         <SiteCheckCard
