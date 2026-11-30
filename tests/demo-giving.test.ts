@@ -102,6 +102,95 @@ describe("Givertjeneste i demoen: hvem tilgangene gjelder", () => {
   });
 });
 
+const givers = giving.filter((d) => d.collection === GIVING_PLAIN_COLLECTIONS.GIVERS);
+const agreements = giving.filter((d) => d.collection === GIVING_PLAIN_COLLECTIONS.AGREEMENTS);
+const events = giving.filter((d) => d.collection === GIVING_PLAIN_COLLECTIONS.EVENTS);
+const TODAY = "2026-11-26";
+
+describe("Givertjeneste i demoen: givere, avtaler og historikk", () => {
+  test("seks givere: fem personer i eksempelmenigheten som ikke har tilgang, og en utenfor", () => {
+    expect(givers).toHaveLength(6);
+    const accessIds = access.map((d) => (d.data as { personId: string }).personId);
+    const tied = givers.filter((d) => "personId" in d.data);
+    expect(tied).toHaveLength(5);
+    for (const giver of tied) {
+      const data = giver.data as { personId: string; name: string };
+      expect(giver.id).toBe(data.personId);
+      expect(personById(data.personId).globalRole).not.toBe("admin");
+      expect(accessIds).not.toContain(data.personId);
+      expect(data.name).toBe(personById(data.personId).name);
+      expect(Object.keys(data)).not.toContain("email");
+      expect(Object.keys(data)).not.toContain("phone");
+    }
+  });
+
+  test("den utenfor er oppdiktet, har e-post, og finnes ikke i registeret", () => {
+    const outside = givers.find((d) => !("personId" in d.data));
+    expect(outside?.data).toMatchObject({ name: "Ola Utenfor", email: "ola.utenfor@eksempel.example", active: true });
+    expect(persons.some((p) => (p.data as { email: string }).email === "ola.utenfor@eksempel.example")).toBe(false);
+  });
+
+  test("hver avtale har en giver og et formål, og en historikk som er lik dokumentet", () => {
+    expect(agreements).toHaveLength(8);
+    const giverIds = new Set(givers.map((d) => d.id));
+    const purposeIds = new Set(purposes.map((d) => d.id));
+    for (const agreement of agreements) {
+      const data = agreement.data as { giverId: string; purposeId: string; version: number };
+      expect(giverIds.has(data.giverId)).toBe(true);
+      expect(purposeIds.has(data.purposeId)).toBe(true);
+      const entry = events.find((e) => e.id === `agreement_${agreement.id}_${data.version}`);
+      expect(entry).toBeDefined();
+      expect((entry!.data as { data: unknown }).data).toEqual(agreement.data);
+    }
+  });
+
+  test("hver giver har sin historikk, versjon 1", () => {
+    for (const giver of givers) {
+      const entry = events.find((e) => e.id === `giver_${giver.id}_1`);
+      expect(entry).toBeDefined();
+      expect((entry!.data as { data: unknown }).data).toEqual(giver.data);
+    }
+  });
+
+  test("alle datoene er allerede passert, og det er en pauset avtale", () => {
+    for (const agreement of agreements) {
+      const data = agreement.data as { startDate: string; endDate?: string };
+      expect(data.startDate < TODAY).toBe(true);
+      if (data.endDate) expect(data.endDate < TODAY).toBe(true);
+    }
+    expect(agreements.some((d) => (d.data as { status: string }).status === "pause")).toBe(true);
+  });
+
+  test("en avtale er avsluttet, og et nytt beløp starter dagen etter, med begge i historikken", () => {
+    const ended = agreements.find((d) => d.id === "agreement-demo-7")!.data as { status: string; endDate: string; version: number };
+    const created = agreements.find((d) => d.id === "agreement-demo-8")!.data as { status: string; startDate: string; amountOre: number; version: number };
+    expect(ended).toMatchObject({ status: "avsluttet", version: 2 });
+    expect(created).toMatchObject({ status: "aktiv", version: 1, amountOre: 25000 });
+    expect(ended.endDate).toBe(`${created.startDate.slice(0, 4)}-06-30`);
+    expect(created.startDate.endsWith("-07-01")).toBe(true);
+    expect(events.some((e) => e.id === "agreement_agreement-demo-7_1")).toBe(true);
+    expect(events.some((e) => e.id === "agreement_agreement-demo-7_2")).toBe(true);
+    expect(events.some((e) => e.id === "agreement_agreement-demo-8_1")).toBe(true);
+  });
+
+  test("historikken har én post for hver versjon", () => {
+    expect(events.filter((e) => (e.data as { kind: string }).kind === "giver")).toHaveLength(6);
+    expect(events.filter((e) => (e.data as { kind: string }).kind === "agreement")).toHaveLength(9);
+  });
+
+  test("i en annen menighet får de menighetens id foran", () => {
+    const sites = [
+      { site: null, documents: example.concat(giving) },
+      { site: "sogne", documents: siteDocuments(example.concat(giving), sogne, NOW) },
+    ];
+    const written = planReset(sites, []).write.map(pathOf);
+    expect(written).toContain(`${GIVING_PLAIN_COLLECTIONS.GIVERS}/giver-demo-ola-utenfor`);
+    expect(written).toContain(`sogne-${GIVING_PLAIN_COLLECTIONS.GIVERS}/giver-demo-ola-utenfor`);
+    expect(written).toContain(`sogne-${GIVING_PLAIN_COLLECTIONS.AGREEMENTS}/agreement-demo-8`);
+    expect(written).toContain(`sogne-${GIVING_PLAIN_COLLECTIONS.EVENTS}/agreement_agreement-demo-7_2`);
+  });
+});
+
 describe("Givertjeneste i demoen: hver menighet og nullstillingen", () => {
   test("hver menighet får sine egne samlinger, med menighetens id foran", () => {
     const sites = [

@@ -21,6 +21,8 @@ import { isWorshipService } from "../utils/gatherings";
 import { cleanPurposeName, type GivingPurpose, type GivingPurposeUsage } from "../utils/giving/purposes";
 import { headcountIdFor, type HeadcountInput } from "../utils/headcount";
 import { proposalName } from "../utils/memberProposals";
+import type { Giver } from "../utils/giving/givers";
+import type { Agreement, AgreementFrequency, AgreementMethod } from "../utils/giving/agreements";
 
 // Each new document is built here exactly once, so its id and its defaults are decided in one place.
 
@@ -402,4 +404,74 @@ export function buildMembershipApplication(data: MembershipApplicationCore): Mem
     signaturePlace: data.signaturePlace.trim(),
     signatureDate: data.signatureDate.trim(),
   };
+}
+
+export interface NewGiverInput {
+  /** The person in the register, when the giver is one. The giver then has the person's id. */
+  personId?: string;
+  name: string;
+  email?: string;
+  phone?: string;
+}
+
+/**
+ * A new giver. A giver tied to a person has the person's id, so nobody is entered twice, and no e-mail or phone of its
+ * own. An external giver gets a new id.
+ */
+export function buildGiver(input: NewGiverInput, byPersonId: string, now: Date): Giver {
+  const stamp = now.toISOString();
+  const giver: Giver = {
+    id: input.personId ? input.personId : newId("giver"),
+    name: input.name.trim(),
+    active: true,
+    version: 1,
+    createdAt: stamp,
+    createdBy: byPersonId,
+    updatedAt: stamp,
+    updatedBy: byPersonId,
+  };
+  if (input.personId) {
+    giver.personId = input.personId;
+    return giver;
+  }
+  const email = input.email?.trim() ?? "";
+  if (email !== "") giver.email = email;
+  const phone = input.phone?.trim() ?? "";
+  if (phone !== "") giver.phone = phone;
+  return giver;
+}
+
+export interface NewAgreementInput {
+  giverId: string;
+  purposeId: string;
+  amountOre: number;
+  frequency: AgreementFrequency;
+  startDate: string;
+  endDate?: string;
+  method: AgreementMethod;
+  externalRef?: string;
+}
+
+/** A new agreement, active, at version 1. */
+export function buildAgreement(input: NewAgreementInput, byPersonId: string, now: Date): Agreement {
+  const stamp = now.toISOString();
+  const agreement: Agreement = {
+    id: newId("agreement"),
+    giverId: input.giverId,
+    purposeId: input.purposeId,
+    amountOre: input.amountOre,
+    frequency: input.frequency,
+    startDate: input.startDate,
+    method: input.method,
+    status: "aktiv",
+    version: 1,
+    createdAt: stamp,
+    createdBy: byPersonId,
+    updatedAt: stamp,
+    updatedBy: byPersonId,
+  };
+  if (input.endDate) agreement.endDate = input.endDate;
+  const externalRef = input.externalRef?.trim() ?? "";
+  if (externalRef !== "") agreement.externalRef = externalRef;
+  return agreement;
 }

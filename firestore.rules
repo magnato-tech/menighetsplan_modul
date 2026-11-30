@@ -448,9 +448,23 @@ service cloud.firestore {
       allow delete: if false;
     }
 
-    // The log of who was given what. Written only beside the change itself, never changed or removed.
+    // The log of who was given what, and of who opened which giver card. Never changed or removed. An
+    // entry about a right is written only beside the change itself.
     match /givingLog/{entryId} {
       allow read: if givingMay('manage');
+
+      // Someone with «Givere» opened a giver card: who, which giver and when, and nothing else. Such an
+      // entry cannot take the place of one about a right, whose id begins with «access_».
+      allow create: if givingMay('individual')
+        && entryId.matches('^open_.+')
+        && request.resource.data.keys().hasOnly(['action', 'target', 'at', 'by'])
+        && request.resource.data.keys().hasAll(['action', 'target', 'at', 'by'])
+        && request.resource.data.action == 'openGiver'
+        && request.resource.data.target is string
+        && exists(/databases/$(database)/documents/givers/$(request.resource.data.target))
+        && request.resource.data.at == request.time
+        && request.resource.data.by == me();
+
       allow create: if signedInWithGoogle()
         && isMember()
         && request.resource.data.keys().hasOnly(['action', 'target', 'version', 'at', 'by', 'access'])

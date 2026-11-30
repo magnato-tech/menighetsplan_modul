@@ -248,7 +248,7 @@ En **modul** er en del av produktet som en menighet enten har eller ikke har. Fa
 | Modul | Status |
 |:---|:---|
 | **Analyse** | **Levert** som to deler med hver sin bryter: **Analysebord** (kapittel 2.4) og **Besøk på nettsiden** (kapittel 2.5) |
-| **Givertjeneste** | **Under arbeid.** Leveranse 1 av 4 er bygget: bryteren, gaveformål og tilgang (kapittel 2.7) |
+| **Givertjeneste** | **Under arbeid.** Bryteren, gaveformål, tilgang, givere og faste avtaler er bygget (kapittel 2.7) |
 | Utleie, Arrangement, Kommunikasjon, Skjemaer, AI-assistent | **Planlagt.** Står bare som navn på siden. Ingenting er bygget, og ingenting bygges før produkteier ber om det |
 
 Regnskap er ikke en egen modul. Givertjeneste og Utleie skal registrere inntekter og transaksjoner slik at de senere kan rapporteres og eksporteres til regnskap.
@@ -269,15 +269,19 @@ Regnskap er ikke en egen modul. Givertjeneste og Utleie skal registrere inntekte
 * **Tilgang.** Siden skiller ikke mellom hva en menighet *har fått* og hva den *har slått på*: alle delene som finnes, kan slås på av den som er i admin. Tildeling av moduler og nivå per menighet er trinn 4 (kapittel 14), og krever publiserte databaseregler. Nivåene selv står i kapittel 1.3.
 * **Flatene.** Moduler styrer i dag faner i admin og tellingen på nettsiden. Min side og den offentlige nettsiden har ingen deler som styres av en modul.
 
-### 2.7 Givertjeneste *(leveranse 1, 26. november 2026)*
+### 2.7 Givertjeneste *(leveranse 1 og 2a, 26. november 2026)*
 
-Et verktøy for økonomiansvarlig. Menighetsplan erstatter ikke regnskapet. Bare grunnmuren er bygget.
+Et verktøy for økonomiansvarlig. Menighetsplan erstatter ikke regnskapet. Grunnmuren, giverne og de faste avtalene er bygget. Gaver kan ikke registreres ennå.
 
 | Del | Slik virker den |
 |:---|:---|
 | **Bryteren** | **Moduler → Givertjeneste**. Av til den er valgt |
 | **Gaveformål** (administrator) | Navn, og «Ordinær drift» eller «Øremerket». Typen velges én gang. Et formål slettes ikke, men tas ut av bruk |
 | **Gaveinnstillinger** | Din tilgang, hvem som har tilgang, og betalingsinformasjonen fra nettside-innstillingene |
+| **Givere** (bare med «Givere») | Liste med søk og «Avtalt per måned». Ny giver fra personregisteret eller ekstern; samme person blir ikke giver to ganger. En giver slettes ikke, men settes til ikke aktiv |
+| **Giverkortet** | Opplysninger om giveren, og faste avtaler: ny, rett opplysninger, nytt beløp (den gamle avsluttes dagen før), pause, start igjen og avslutt. Skjermen sier alltid at avtalen ikke er bekreftet hos Vipps eller banken. En ekstern giver kan kobles til en person |
+| **Avtalt per måned** | Avtalene som gjelder i dag. Kvartal deles på 3 og år på 12 |
+| **Logg** | At et giverkort åpnes, skrives i loggen: hvem, hvilken giver og når |
 | **Fire tilganger** | Oversikt, Budsjett, Givere og Tilganger, gitt til én og én person. Ingen rolle gir dem, heller ikke administrator. Ingen kan endre sine egne |
 | **Google** | Tilgangen tas i bruk med Google, og virker bare med den Google-kontoen. Innloggingslenker på e-post åpner den ikke |
 | **Sporbarhet** | Hver tildeling og endring skrives i en logg som ikke kan endres |
@@ -1882,7 +1886,7 @@ Bestilt av produkteier. Ikke sluppet.
 
 ## 13. Kjente mangler
 
-*Givertjeneste: bare grunnmuren er bygget. Giverliste, gaver, import, oversikt og budsjett finnes ikke ennå (kapittel 14).*
+*Givertjeneste: gaver, import, oversikt og budsjett finnes ikke ennå (kapittel 14).*
 
 Sortert etter hvor mye de betyr for en menighet som skal ta løsningen i bruk.
 
@@ -1973,7 +1977,8 @@ Planen står i `docs/menighetsplan-givertjeneste-mvp-v1.md`. Hver leveranse plan
 | Leveranse | Hva | Status |
 |:---:|:---|:---|
 | 1 | **Grunnmur og tilgang:** bryter under Moduler, gaveformål, tilgang per person, databaseregler for givere, avtaler og gaver, regeltester på GitHub | **Bygget 26. november**, ikke sluppet til Lillesand |
-| 2 | Givere og avtaler, manuell gaveregistrering og historikk | |
+| 2a | Givere, giverkort og faste avtaler | **Bygget 26. november**, ikke sluppet til Lillesand |
+| 2b | Manuell gaveregistrering, innbetalinger, retting og historikk | |
 | 3 | Innbetalinger: CSV-import og -eksport | |
 | 4 | Oversikt og gavebudsjett | |
 

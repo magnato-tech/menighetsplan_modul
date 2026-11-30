@@ -53,6 +53,7 @@ import {
   LazyAnalyticsTab,
   LazySiteTrafficTab,
   LazyGivingPurposesTab,
+  LazyGiversTab,
   LazyGivingSettingsTab,
   LazyTrashTab,
 
@@ -264,11 +265,15 @@ function AdminStudioContent() {
   const givingRight = hasAnyRight(giving.access);
   const givingOnly = !admin && !webEditor && !membershipClerkOnly && givingRight;
   const givingLoading = !admin && !webEditor && !membershipClerkOnly && giving.loading;
-  const who: TabWho = { isAdmin: admin, webEditor, clerk: membershipClerkOnly, giving: givingRight };
+  // The right «Givere» alone decides the givers page (see tabAccess.ts). Someone with only a right in givertjeneste lands
+  // on the givers page when they have it, and otherwise on the page for the rights.
+  const givingIndividual = giving.access?.individual === true;
+  const givingLanding: StudioTab = givingIndividual ? "giver-givere" : "giver-innstillinger";
+  const who: TabWho = { isAdmin: admin, webEditor, clerk: membershipClerkOnly, giving: givingRight, individual: givingIndividual };
 
 
 
-  const tabParam = searchParams.has("tab") ? toStudioTab(searchParams.get("tab")) : givingOnly ? "giver-innstillinger" : "dashboard";
+  const tabParam = searchParams.has("tab") ? toStudioTab(searchParams.get("tab")) : givingOnly ? givingLanding : "dashboard";
 
   const [activeTab, setActiveTab] = useState<StudioTab>(tabParam);
 
@@ -384,7 +389,7 @@ function AdminStudioContent() {
     (!membershipClerkOnly || detailRoute.kind === "person" || detailRoute.kind === "membershipApplication");
   const outsideTabs = !givingLoading && (!mayOpenTab(activeTab, who) || (detailRoute !== null && !detailShown));
   useEffect(() => {
-    if (outsideTabs) navigate(studioTabUrl(givingOnly ? "giver-innstillinger" : "dashboard"), { replace: true });
+    if (outsideTabs) navigate(studioTabUrl(givingOnly ? givingLanding : "dashboard"), { replace: true });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [outsideTabs]);
 
@@ -513,6 +518,7 @@ function AdminStudioContent() {
         onToggleSidebar={() => setSidebarOpen(!sidebarOpen)}
         givingOnly={givingOnly}
         givingRight={givingRight}
+        givingIndividual={givingIndividual}
         topBarExtra={givingOnly ? undefined : <WeekBell studio={studio} onTabChange={handleTabChange} />}
 
       />
@@ -761,6 +767,10 @@ function AdminStudioContent() {
 
         <StudioTabPanel tab="gaveformal" activeTab={activeTab} visited={mayShow("gaveformal")}>
           <LazyGivingPurposesTab showFeedback={showFeedback} />
+        </StudioTabPanel>
+
+        <StudioTabPanel tab="giver-givere" activeTab={activeTab} visited={mayShow("giver-givere")}>
+          <LazyGiversTab showFeedback={showFeedback} />
         </StudioTabPanel>
 
         <StudioTabPanel tab="giver-innstillinger" activeTab={activeTab} visited={mayShow("giver-innstillinger")}>

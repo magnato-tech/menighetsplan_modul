@@ -43,7 +43,7 @@ describe("Siden Moduler", () => {
     // Givertjeneste is a module with a switch of its own, not a planned name
     const giving = within(screen.getByRole("region", { name: "Givertjeneste" }));
     expect(giving.getByRole("switch", { name: "Givertjeneste" }).getAttribute("aria-checked")).toBe("false");
-    expect(card("Givertjeneste").getByText("Av: Gaveformål og Gaveinnstillinger vises ikke. Det som er lagt inn, blir stående.")).toBeTruthy();
+    expect(card("Givertjeneste").getByText("Av: Givere, Gaveformål og Gaveinnstillinger vises ikke. Det som er lagt inn, blir stående.")).toBeTruthy();
 
     for (const name of ["Analysebord", "Besøk på nettsiden"]) {
       const part = card(name);

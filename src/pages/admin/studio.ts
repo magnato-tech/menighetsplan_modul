@@ -31,6 +31,7 @@ export const STUDIO_TABS = [
   "analyse",
   "nettsidebesok",
   "gaveformal",
+  "giver-givere",
   "giver-innstillinger",
   "demo-oppsett",
 ] as const;

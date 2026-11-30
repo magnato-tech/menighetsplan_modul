@@ -1,4 +1,4 @@
-import { ChartColumnBig, HandCoins, KeyRound, MousePointerClick, type LucideIcon } from "lucide-react";
+import { ChartColumnBig, HandCoins, KeyRound, MousePointerClick, Users, type LucideIcon } from "lucide-react";
 import { ADDON_IDS, isAddonOn, type AddonChoices, type AddonId } from "../../utils/addons";
 import type { StudioTab } from "./studio";
 
@@ -93,14 +93,16 @@ const DESCRIPTIONS: Record<AddonId, Omit<StudioAddon, "id">> = {
   givertjeneste: {
     module: "givertjeneste",
     name: "Givertjeneste",
-    summary: "Gaver til menigheten. Under arbeid: foreløpig gaveformål og hvem som har tilgang.",
+    summary: "Gaver til menigheten. Under arbeid: givere, faste avtaler, gaveformål og tilgang.",
     gives: [
+      "Givere og faste giveravtaler",
       "Gaveformål, skilt i ordinær drift og øremerkede gaver",
       "Tilgang som gis til én og én person, uavhengig av andre roller",
     ],
-    whenOff: "Av: Gaveformål og Gaveinnstillinger vises ikke. Det som er lagt inn, blir stående.",
+    whenOff: "Av: Givere, Gaveformål og Gaveinnstillinger vises ikke. Det som er lagt inn, blir stående.",
     icon: HandCoins,
     menu: [
+      { tab: "giver-givere", label: "Givere", icon: Users },
       { tab: "gaveformal", label: "Gaveformål", icon: HandCoins },
       { tab: "giver-innstillinger", label: "Gaveinnstillinger", icon: KeyRound },
     ],

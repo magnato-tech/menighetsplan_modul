@@ -714,6 +714,25 @@ const moduler: HelpArticle = {
   utenBilde: true,
 };
 
+const givere: HelpArticle = {
+  id: "givere",
+  title: "Givere",
+  hvor: "Planlegging → Givere",
+  intro: "Alle som gir til menigheten, med de faste avtalene de har sagt seg enige i. En giver er en person fra registeret, eller en som står utenfor.",
+  steg: [
+    "Trykk **Ny giver**, og velg **Person i registeret** eller **Ekstern giver**. Ingen er valgt fra start.",
+    "Finn personen med **Søk etter person** og trykk **Opprett giver**. En ekstern giver får navn, og eventuelt e-post og telefon, før du trykker **Opprett giver**.",
+    "Åpne giveren i listen, og trykk **Ny avtale** for å legge inn en fast avtale.",
+    "Trykk **Nytt beløp** når beløpet endres. Den gamle avtalen avsluttes dagen før, og en ny opprettes.",
+    "Trykk **Sett på pause**, **Start igjen** eller **Avslutt** på en avtale. Ingenting slettes.",
+  ],
+  godt: "Avtalene er det giveren har sagt. De er ikke bekreftet hos Vipps eller banken. Å være administrator gir ikke tilgang til givere: det gis under Gaveinnstillinger, til den som skal ha det.",
+  seOgsa: ["gaveformal", "gaveinnstillinger", "moduler"],
+  tabs: ["giver-givere"],
+  addon: "givertjeneste",
+  utenBilde: true,
+};
+
 const gaveformal: HelpArticle = {
   id: "gaveformal",
   title: "Gaveformål",
@@ -824,6 +843,7 @@ export const helpSections: HelpSection[] = [
     items: [
       { kind: "article", article: analysebord },
       { kind: "article", article: moduler },
+      { kind: "article", article: givere },
       { kind: "article", article: gaveformal },
       { kind: "article", article: gaveinnstillinger },
       { kind: "article", article: flater },

@@ -97,7 +97,7 @@ describe("Modulene slik admin kjenner dem", () => {
       ["Analyse", ["Analysebord → analyse", "Besøk på nettsiden → nettsidebesok"]],
     ]);
     expect(labels({ givertjeneste: true })).toEqual([
-      ["Givertjeneste", ["Gaveformål → gaveformal", "Gaveinnstillinger → giver-innstillinger"]],
+      ["Givertjeneste", ["Givere → giver-givere", "Gaveformål → gaveformal", "Gaveinnstillinger → giver-innstillinger"]],
     ]);
   });
 

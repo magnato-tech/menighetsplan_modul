@@ -15,9 +15,13 @@ export interface TabWho {
   clerk: boolean;
   /** Holds at least one right in givertjeneste (see utils/giving/access.ts). */
   giving: boolean;
+  /** Holds the right «Givere»: the givers, their agreements and the register's persons (see utils/giving/access.ts). */
+  individual: boolean;
 }
 
 export function mayOpenTab(tab: StudioTab, who: TabWho): boolean {
+  // The givers page explains itself to an administrator without the right «Givere»
+  if (tab === "giver-givere") return who.isAdmin || who.individual;
   // The page for the rights shows its own explanation to an administrator without a right
   if (tab === "giver-innstillinger") return who.isAdmin || who.giving;
   // The gift purposes and the sign-ins are the administrator's alone

@@ -1253,3 +1253,92 @@ describe("Givertjeneste: loggen over tilganger", () => {
     await refused("slette loggen", deleteDoc(doc(db, `givingLog/access_${NILS}_1`)));
   });
 });
+
+describe("Givertjeneste: loggen over åpnede giverkort", () => {
+  /** A log entry for an opened giver card, as the app writes it. The time is the server's. */
+  const opened = (target: string, by: string, extra: Record<string, unknown> = {}): Record<string, unknown> => ({
+    action: "openGiver",
+    target,
+    at: serverTimestamp(),
+    by,
+    ...extra,
+  });
+
+  test("kassereren med Givere kan logge at et giverkort er åpnet", async () => {
+    await allowed("kari åpner mona", setDoc(doc(treasurer(), "givingLog/open_mona_o-1"), opened("mona", "kari")));
+  });
+
+  test("bare den som har Givere, og bare med Google, kan logge det", async () => {
+    await refused("styret med Tilganger, uten Givere", setDoc(doc(manager(), "givingLog/open_mona_o-2"), opened("mona", "styret")));
+    await refused("oversikt uten Givere", setDoc(doc(google(ODA), "givingLog/open_mona_o-2"), opened("mona", "oda")));
+    await refused("administratoren", setDoc(doc(admin(), "givingLog/open_mona_o-2"), opened("mona", "anna")));
+    await refused("kari med passord", setDoc(doc(session(KARI), "givingLog/open_mona_o-2"), opened("mona", "kari")));
+    await refused("en besøkende", setDoc(doc(visitor(), "givingLog/open_mona_o-2"), opened("mona", "kari")));
+  });
+
+  test("med modulen av kommer ingen vei, heller ikke for kassereren", async () => {
+    await withoutRules(async (db) => {
+      await setDoc(doc(db, "cms_settings/addons"), { recordType: "addons", on: { givertjeneste: false } });
+    });
+    await refused("kari når modulen er av", setDoc(doc(treasurer(), "givingLog/open_mona_o-1"), opened("mona", "kari")));
+  });
+
+  test("giveren må finnes", async () => {
+    await refused("giver som ikke finnes", setDoc(doc(treasurer(), "givingLog/open_ukjent_o-1"), opened("ukjent", "kari")));
+  });
+
+  test("bare de fire feltene, med riktig handling, tidspunkt fra databasen og avsenderen selv", async () => {
+    const db = treasurer();
+    await refused("ekstra felt", setDoc(doc(db, "givingLog/open_mona_o-1"), opened("mona", "kari", { note: "Mona" })));
+    await refused("annen handling", setDoc(doc(db, "givingLog/open_mona_o-1"), opened("mona", "kari", { action: "grant" })));
+    await refused("tidspunkt fra nettleseren", setDoc(doc(db, "givingLog/open_mona_o-1"), opened("mona", "kari", { at: "2026-11-26" })));
+    await refused("en annen som avsender", setDoc(doc(db, "givingLog/open_mona_o-1"), opened("mona", "anna")));
+    await refused("mangler et felt", setDoc(doc(db, "givingLog/open_mona_o-1"), { action: "openGiver", target: "mona", at: serverTimestamp() }));
+  });
+
+  test("id-en må begynne med open_, og kan ikke være en oppføring om en rett", async () => {
+    const db = treasurer();
+    await refused("id uten open_", setDoc(doc(db, "givingLog/logg-1"), opened("mona", "kari")));
+    await refused("id som begynner med access_", setDoc(doc(db, `givingLog/access_${MONA}_2`), opened("mona", "kari")));
+  });
+
+  test("oppføringen kan ikke endres eller slettes", async () => {
+    const db = treasurer();
+    await allowed("åpne mona", setDoc(doc(db, "givingLog/open_mona_o-1"), opened("mona", "kari")));
+    await refused("endre", updateDoc(doc(db, "givingLog/open_mona_o-1"), { by: "anna" }));
+    await refused("slette", deleteDoc(doc(db, "givingLog/open_mona_o-1")));
+  });
+
+  test("styret kan lese loggen, kassereren kan ikke", async () => {
+    await allowed("styret leser loggen", getDoc(doc(manager(), `givingLog/access_${KARI}_1`)));
+    await refused("kassereren leser loggen", getDoc(doc(treasurer(), `givingLog/access_${KARI}_1`)));
+  });
+});
+
+describe("Givertjeneste: nytt beløp i én lagring", () => {
+  /** The new amount as the service writes it: the old agreement ended the day before, and the new one from that day */
+  const newAmountBatch = (db: Db, omitNewEvent: boolean): WriteBatch => {
+    const ended = nextFields(AVTALE_1, "kari", { status: "avsluttet", endDate: "2026-10-31" });
+    const created = newFields("kari", {
+      giverId: "ekstern-1",
+      purposeId: PURPOSE,
+      amountOre: 120000,
+      frequency: "maned",
+      startDate: "2026-11-01",
+      method: "vipps",
+      status: "aktiv",
+    });
+    const batch = writeBatch(db);
+    putRecord(db, batch, "agreement", "avtale-1", ended, "kari");
+    putRecord(db, batch, "agreement", "avtale-2", created, "kari", { omitEvent: omitNewEvent });
+    return batch;
+  };
+
+  test("den gamle avsluttes og den nye starter i én batch, med begge historikkpostene, og godtas", async () => {
+    await allowed("ny avtale og avsluttet gammel i én lagring", newAmountBatch(treasurer(), false).commit());
+  });
+
+  test("uten historikkposten for den nye avtalen avvises hele lagringen", async () => {
+    await refused("ny avtale uten historikk", newAmountBatch(treasurer(), true).commit());
+  });
+});
