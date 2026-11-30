@@ -12,8 +12,8 @@ export type ConfirmFn = ReturnType<typeof useConfirm>;
 export type SameDayLoad = ReturnType<typeof otherLoadsSameDay>[number];
 export type SameDayOf = (personId: string, startsAt: string, taskId: string) => SameDayLoad[];
 
-export type StatusFilter = "all" | "red" | "yellow" | "green";
-export type ViewMode = "kort" | "tabell";
+// "mangler": staffing is red. "venter": everybody is asked, not all have answered. "alle": every upcoming activity.
+export type StatusFilter = "mangler" | "venter" | "alle";
 
 export type QuickAssignFn = (taskId: string, personId: string, personName: string, response: "confirmed" | "pending") => void;
 

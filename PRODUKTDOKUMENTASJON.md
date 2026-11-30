@@ -299,7 +299,7 @@ Første tilgang legges inn for hånd i Firebase Console (`docs/givertjeneste-opp
 | **Min side** | `/minside` | Tre faner: «Mine oppgaver» (knappen «Ta oppgave» og oppgavene en har sagt ja til), «Mine grupper» og «Kalender». En leder eller nestleder får i tillegg forfall i egne grupper («Må fylles»), gruppene sine øverst med bemanningen, og en rød eller gul prikk i kalenderen der gruppen mangler folk. Fanene er moduler (kapittel 14) | Levert |
 | **Oppgave** | `/oppgave/:id` | Tid, sted, instruks og hvem andre som står på. Ta oppgaven, svar på forespørsel, meld forfall | Levert. En grunn for forfallet lagres ikke: den kan være privat, og tas muntlig |
 | ~~Gruppeleder~~ | `/leder` | Tatt bort 9. november 2026: innholdet står på Min side. Adressen går til «Mine grupper» | Tatt bort |
-| **Gruppe** | `/gruppe/:id` | Deltakere, møteplan, aktiviteter og beskjeder til gruppen, med bilde | Levert |
+| **Gruppe** | `/gruppe/:id` | Arbeidsliste med kommende aktiviteter og oppgaver (åpner på «Mangler»), deltakere og beskjeder til gruppen, med bilde. Møteplanen ligger under blyanten | Levert |
 | **Samling** | `/samling/:id` | Kjøreplan: programmet og oppgavene på én tidslinje, med hvem som har sagt ja. Åpnes fra kalenderen på Min side, og er lik for alle. Ledere og administrator går videre med «Åpne planlegging» | Delvis: programmet kan ikke redigeres i løsningen ennå |
 | **Husfellesskap** | `/husfellesskap` | Neste møte med vert, tema og bibeltekst. «Kommer» / «Kommer ikke». Deltakerliste. Lederen trykker «Vis for gruppa» for å gjøre et møte synlig på Min side; det sendes ingen e-post eller SMS | Levert |
 | Meldinger | `/meldinger` | Går til Min side. Meldingene står i gruppene (modulen Gruppechat) | Plassholderen er tatt bort |
@@ -2089,6 +2089,8 @@ git push origin origin/main:stabil
 
 **Sluppet til Lillesand 25. november 2026, veiledning for gruppeledere**: egen side på Min side, `/minside/veiledning-gruppeledere`, med rollen, ansvaret for å bemanne semesteret (tjenestegruppene og oppgavene), innlogging, slik spør du om en oppgave, statusene, semesterplanen, forfall og en sjekkliste for samtalen. Lenke fra Mine grupper og fra hjelpen (?) for dem som leder eller er nestleder i en gruppe. Databasereglene er ikke endret.
 
+**Sluppet til Lillesand 30. november 2026, enklere arbeidsvisning for gruppeledere** (produkteier: «slipp endringen til Lmk.menighetsplan.no»): bare denne endringen er lagt på `stabil`. Givertjenesten og valget av menypunkter i admin ligger på `main` og er ikke sluppet. Databasereglene er ikke endret.
+
 **Sluppet til Lillesand 24. november 2026** (etter beskjed fra produkteier, som prøvde endringene på localhost først): bare siste status per person og oppgave (forfall vises ikke flere ganger), Gudstjenester-fanen med ˅ og knappene Kjøreplan og Planlegg, tilbakeknappen fra kjøreplanen, tre vertikale prikker for «mer», og infoskjermen trinn 1 (`/skjerm`). Databasereglene er ikke endret.
 
 **Sluppet til Lillesand 24. november 2026, andre gang** (etter beskjed fra produkteier): testboksen for e-postutsendingen på «Send e-post». Databasereglene er ikke endret.
@@ -2364,6 +2366,23 @@ Bestilt av produkteier: se hvor mange oppgaver som er tatt siste døgn, uke og m
 **Begrensning.** Reglene i Firestore lar en gruppeleder lese oppgavene til de gudstjenestene som er åpne for alle eller som gruppa hører til. Varselet bygger på det lederen kan lese, og reglene er ikke endret. Dobbeltbooking på tvers av arrangementer som lederen ikke har lesetilgang til, vises derfor ikke.
 
 **Ikke gjort.** Rutenett, sidepanel, egen fane for deltakere, mobilliste og kopiering til neste arrangement.
+
+### Enklere arbeidsvisning for gruppeledere *(plan avtalt og sluppet 30. november 2026)*
+
+**Problemet.** Gruppesiden er arbeidsvisningen til gruppelederen: gå gjennom arrangementene og sett folk på de frivillige oppgavene. Produkteier mente den hadde for mye informasjon til å forklare seg selv.
+
+**Det som er bygget.**
+1. **Tre knapper: «Mangler», «Venter» og «Alle».** Lederen starter på «Mangler». En deltaker uten lederrett, og en gruppe uten kommende oppgaver, starter på «Alle».
+2. **Alt er foldet ut.** Utfolding vises bare med v og >: ett øverst for hele listen og ett på hvert arrangement. Arrangementet åpnes med symbolet med firkant og pil.
+3. **Bare kommende arrangementer** (fra og med i dag, uten avlyste), under en overskrift for hver måned.
+4. **Én linje per oppgave.** Hake betyr ja, klokke betyr spurt, kryss betyr avslått eller forfall. Knappen med person og pluss åpner valglisten, der de ledige står øverst og hver person har «Tildel» og «Spør».
+5. **Listen hopper ikke.** Et arrangement lederen nettopp har satt folk på, blir stående til visningen byttes.
+6. **Toppen** har bare tilbakepil, gruppenavn og blyant. Fast møteplan vises under blyanten.
+7. «Gi fra oss» ligger bak tre prikker ved oppgaven. Telleren for mulige konflikter er et varselmerke med tall.
+
+**Tatt bort fra siden.** Telleren «X av Y aktiviteter», statuslinjen med «Vis dem», tallene «har sagt ja» og «venter på svar», velgerne for periode og status, tabellvisningen, merkene Arrangement og Gruppesamling, stedet, rollene i gruppen, kategori og antall under navnet, og rollemerket (Gruppeleder, Nestleder).
+
+**Databasereglene** er ikke endret.
 
 ### Åpne produktvalg
 | Valg | Alternativer | Anbefaling |

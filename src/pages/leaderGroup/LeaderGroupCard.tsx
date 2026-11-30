@@ -10,7 +10,6 @@ import { GroupScheduleCard } from "./GroupScheduleCard";
 import { GroupActivities } from "./GroupActivities";
 import { GroupMembers } from "./GroupMembers";
 import { useMinSideModules } from "../../hooks/useMinSideModules";
-import { roleHasTeam } from "../../utils/roleTeams";
 import { minSideFrameClass } from "../../utils/minSideFrame";
 import { PC_CARD, PC_COLUMNS, PC_HEADING, pcTab } from "../../utils/pcColumns";
 import {
@@ -38,7 +37,7 @@ interface LeaderGroupCardProps {
  */
 export const LeaderGroupCard: React.FC<LeaderGroupCardProps> = ({ groupId, inPopup = false, initialTab }) => {
   const detail = useLeaderGroupDetail(groupId);
-  const { group, hasAccess, hasLeaderAccess, currentUser, members, messages, volunteerRoles } = detail;
+  const { group, hasAccess, hasLeaderAccess, currentUser, members, messages } = detail;
 
   // Editing state for group basic metadata
   const [isEditingMeta, setIsEditingMeta] = useState(false);
@@ -131,48 +130,36 @@ export const LeaderGroupCard: React.FC<LeaderGroupCardProps> = ({ groupId, inPop
     );
   }
 
-  // The roles whose team is this group: their tasks are the group's own (see Admin → Roller)
-  const isServiceGroup = (group.category || "tjenestegruppe") === "tjenestegruppe";
-  const roleNames = (volunteerRoles ?? [])
-    .filter((role) => roleHasTeam(role, group.id))
-    .map((role) => role.name)
-    .sort((a, b) => a.localeCompare(b, "nb"));
-
   return (
     <div className={frame}>
-      {/* Header & Breadcrumb */}
-      <div className="bg-white px-5 pt-4 pb-3 border-b border-slate-100 space-y-2">
-        {topRow}
-
-        <div className="flex items-start justify-between gap-2 pt-1">
-          <div>
-            <h1 id="group-card-title" className="text-lg font-bold text-slate-900">{group.name}</h1>
-            <p className="text-xs text-slate-500 capitalize">
-              {group.category || "Tjenestegruppe"} • {members.length} {members.length === 1 ? "deltaker" : "deltakere"}
-            </p>
-            {isServiceGroup && (
-              <p id="group-card-roles" className="text-xs text-slate-600 pt-0.5">
-                {roleNames.length > 0
-                  ? `Roller i gruppen: ${roleNames.join(", ")}`
-                  : "Ingen roller er knyttet til gruppen ennå."}
-              </p>
-            )}
-          </div>
-          {hasLeaderAccess && !isEditingMeta && (
-            <button
-              type="button"
-              id="btn-edit-group-meta"
-              onClick={() => setIsEditingMeta(true)}
-              className="text-xs font-bold px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 flex items-center gap-1 cursor-pointer transition-colors"
-            >
-              <Edit2 className="w-3.5 h-3.5" />
-              <span>Rediger</span>
-            </button>
-          )}
-        </div>
+      {/* Header: back link, group name and edit button in one row */}
+      <div className="bg-white px-4 py-3 border-b border-slate-100 flex items-center gap-2">
+        {!inPopup && (
+          <Link
+            to={hasLeaderAccess ? "/minside?view=grupper" : "/minside"}
+            id={hasLeaderAccess ? "btn-back-to-leader-nav" : "btn-back-to-home-nav"}
+            aria-label={hasLeaderAccess ? "Mine grupper" : "Min side"}
+            className="inline-flex items-center justify-center w-8 h-8 shrink-0 rounded-lg text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition-colors"
+          >
+            <ArrowLeft className="w-5 h-5" />
+          </Link>
+        )}
+        <h1 id="group-card-title" className="flex-1 min-w-0 text-lg font-bold text-slate-900">{group.name}</h1>
+        {hasLeaderAccess && !isEditingMeta && (
+          <button
+            type="button"
+            id="btn-edit-group-meta"
+            onClick={() => setIsEditingMeta(true)}
+            aria-label="Rediger gruppen"
+            title="Rediger gruppen"
+            className="inline-flex items-center justify-center w-8 h-8 shrink-0 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 cursor-pointer transition-colors"
+          >
+            <Edit2 className="w-4 h-4" />
+          </button>
+        )}
       </div>
 
-      {/* Tabs Navigation: Aktiviteter, Gruppechat, Medlemmer */}
+      {/* Tabs Navigation: Aktiviteter, Chat, Deltakere */}
       <div
         className={`px-4 pt-3 pb-2 bg-slate-50 border-b border-slate-200/60 flex items-center gap-1.5 overflow-x-auto ${columns ? "lg:hidden" : ""}`}
       >
@@ -194,6 +181,7 @@ export const LeaderGroupCard: React.FC<LeaderGroupCardProps> = ({ groupId, inPop
           <button
             type="button"
             id="tab-btn-group-chat"
+            aria-label="Gruppechat"
             onClick={() => setActiveRoomTab("chat")}
             className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer shrink-0 whitespace-nowrap relative ${
               activeRoomTab === "chat"
@@ -202,7 +190,7 @@ export const LeaderGroupCard: React.FC<LeaderGroupCardProps> = ({ groupId, inPop
             }`}
           >
             <MessageSquare className="w-3.5 h-3.5 text-emerald-600" />
-            <span>Gruppechat</span>
+            <span>Chat</span>
             {messages.length > 0 && (
               <span className="text-[10px] font-bold px-1.5 py-0.2 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200/60">
                 {messages.length}
@@ -214,6 +202,7 @@ export const LeaderGroupCard: React.FC<LeaderGroupCardProps> = ({ groupId, inPop
         <button
           type="button"
           id="tab-btn-group-medlemmer"
+          aria-label={`Deltakere (${members.length})`}
           onClick={() => setActiveRoomTab("medlemmer")}
           className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer shrink-0 whitespace-nowrap ${
             activeRoomTab === "medlemmer"
@@ -222,7 +211,7 @@ export const LeaderGroupCard: React.FC<LeaderGroupCardProps> = ({ groupId, inPop
           }`}
         >
           <Users className="w-3.5 h-3.5 text-slate-500" />
-          <span>Deltakere ({members.length})</span>
+          <span>{members.length}</span>
         </button>
       </div>
 
@@ -237,21 +226,22 @@ export const LeaderGroupCard: React.FC<LeaderGroupCardProps> = ({ groupId, inPop
         </div>
       )}
 
-      <div className="p-5 space-y-6">
+      <div className="p-3 sm:p-5 space-y-4">
 
         {isEditingMeta && (
-          <GroupMetaForm detail={detail} group={group} showToast={showToast} onClose={() => setIsEditingMeta(false)} />
+          <>
+            <GroupMetaForm detail={detail} group={group} showToast={showToast} onClose={() => setIsEditingMeta(false)} />
+            <GroupScheduleCard detail={detail} group={group} showToast={showToast} />
+          </>
         )}
 
-        {/* Activities and members stay mounted while hidden, so filters and a half-edited
-            meeting plan are still there after a look at another tab. */}
+        {/* Activities and members stay mounted while hidden, so filters are still there after a look at another tab. */}
         <div className={columns ? PC_COLUMNS : undefined}>
           <div
             id="section-group-aktiviteter-tab"
             className={`space-y-6 ${columns ? pcTab(activeRoomTab === "aktiviteter") : ""}`}
             hidden={!columns && activeRoomTab !== "aktiviteter"}
           >
-            <GroupScheduleCard detail={detail} group={group} showToast={showToast} />
             <GroupActivities detail={detail} showToast={showToast} />
           </div>
 

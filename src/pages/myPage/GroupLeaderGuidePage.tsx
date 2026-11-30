@@ -97,16 +97,19 @@ export const GroupLeaderGuidePage: React.FC = () => (
       <h2 className={heading}>Slik spør du noen om en oppgave</h2>
       <ol className={`${text} list-decimal pl-5 space-y-1`}>
         <li>Gå til Mine grupper og åpne gruppen din.</li>
-        <li>Under Planlagte aktiviteter ser du oppgavene og status.</li>
-        <li>Ved en oppgave som står Ubesatt, velger du en person under «Tildel fra gruppen».</li>
+        <li>Gruppen åpner på «Mangler»: de kommende aktivitetene som mangler folk, med oppgavene. «Venter» og «Alle» viser de andre.</li>
+        <li>Trykk knappen med person og pluss ved oppgaven, og velg «Spør» ved den du vil spørre. Har dere alt avtalt det, velger du «Tildel».</li>
         <li>Personen får forespørselen øverst på Mine oppgaver og svarer «Ja, jeg kan» eller «Kan ikke».</li>
         <li>Sjekk statusen etter noen dager, og spør en annen hvis svaret er nei.</li>
       </ol>
+      <p className={text}>
+        Ved navnet på gruppesiden viser et tegn svaret: hake betyr ja, klokke betyr spurt, og kryss betyr avslått eller forfall.
+      </p>
       <p className={text}>Du kan også ta en ledig oppgave selv: trykk «Se ledige oppgaver» og velg «Ta oppgave».</p>
       <p className={text}>
         Deler gruppen en rolle med et annet team, for eksempel to lovsangsteam, står de nye oppgavene under «Ikke fordelt» i gruppen. Trykk «Vi
-        tar denne» på gudstjenestene dere skal ha. Har dere tatt en dere ikke kan likevel, trykker du «Gi fra oss», så kan det andre teamet ta
-        den.
+        tar denne» på gudstjenestene dere skal ha. Har dere tatt en dere ikke kan likevel, trykker du de tre prikkene ved oppgaven og «Gi fra oss», så kan det
+        andre teamet ta den.
       </p>
       <table className="w-full border border-slate-200 rounded-xl overflow-hidden">
         <thead className="bg-slate-50">
@@ -143,7 +146,7 @@ export const GroupLeaderGuidePage: React.FC = () => (
       <h2 className={heading}>Når noen ikke kan</h2>
       <p className={text}>
         Et medlem som har sagt ja, men ikke kan likevel, trykker «Meld forfall» på oppgaven. Oppgaven får status Forfall, og du finner en ny med
-        «Tildel fra gruppen». Haster det, ring: en forespørsel blir ikke alltid sett samme dag.
+        knappen med person og pluss ved oppgaven. Haster det, ring: en forespørsel blir ikke alltid sett samme dag.
       </p>
 
       <h2 className={heading}>Samtalen med dine</h2>

@@ -1,18 +1,14 @@
 import React, { useState, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
-import { monthKeyOf, monthOptionsOf } from "../../utils/dates";
-import { LeaderGroupDetail } from "./leaderGroupDetail";
-import { tallyAnswers } from "../../utils/staffing";
-import { otherLoadsSameDay } from "../../utils/sameDayLoads";
 import { parseIsoToDateAndTime } from "../../utils/dates";
+import { otherLoadsSameDay } from "../../utils/sameDayLoads";
+import { PC_HEADING } from "../../utils/pcColumns";
 import { useConfirm } from "../../components/ConfirmProvider";
-import { Calendar } from "lucide-react";
-import { GroupActivitiesStatusBanner } from "./GroupActivitiesStatusBanner";
+import { LeaderGroupDetail } from "./leaderGroupDetail";
 import { GroupActivitiesUndistributed } from "./GroupActivitiesUndistributed";
-import { GroupActivitiesControls } from "./GroupActivitiesControls";
+import { GroupActivitiesFilterBar } from "./GroupActivitiesFilterBar";
 import { GroupActivitiesCards } from "./GroupActivitiesCards";
-import { GroupActivitiesTable, type GroupTableRow } from "./GroupActivitiesTable";
-import type { GroupActivityActions, StatusFilter, ViewMode } from "./groupActivitiesTypes";
+import type { GroupActivityActions, StatusFilter } from "./groupActivitiesTypes";
 
 interface GroupActivitiesProps {
   detail: LeaderGroupDetail;
@@ -24,11 +20,12 @@ export const GroupActivities: React.FC<GroupActivitiesProps> = ({ detail, showTo
   const navigate = useNavigate();
   const confirm = useConfirm();
 
-  const [selectedMonth, setSelectedMonth] = useState<string>("all");
-  const [selectedStatusFilter, setSelectedStatusFilter] = useState<StatusFilter>("all");
-  const [viewMode, setViewMode] = useState<ViewMode>("kort");
-  // Several gatherings can be open at once in the cards view
-  const [openGatheringIds, setOpenGatheringIds] = useState<ReadonlySet<string>>(() => new Set());
+  // null until the leader picks one: then the default is "mangler" when there is something to staff
+  const [chosenFilter, setChosenFilter] = useState<StatusFilter | null>(null);
+  // Gatherings that the user has closed; all the others are open
+  const [closedIds, setClosedIds] = useState<ReadonlySet<string>>(() => new Set());
+  // Gatherings where a person was just given a task: they stay in the list while the leader works
+  const [keptIds, setKeptIds] = useState<ReadonlySet<string>>(() => new Set());
   const [quickAssignTaskId, setQuickAssignTaskId] = useState<string | null>(null);
   // Only the gatherings with a double booking, when the conflict counter is pressed
   const [showConflictsOnly, setShowConflictsOnly] = useState(false);
@@ -45,7 +42,7 @@ export const GroupActivities: React.FC<GroupActivitiesProps> = ({ detail, showTo
     });
 
   const toggleGathering = (gatheringId: string) => {
-    setOpenGatheringIds((prev) => {
+    setClosedIds((prev) => {
       const next = new Set(prev);
       if (next.has(gatheringId)) next.delete(gatheringId);
       else next.add(gatheringId);
@@ -59,6 +56,9 @@ export const GroupActivities: React.FC<GroupActivitiesProps> = ({ detail, showTo
   const quickAssign = (taskId: string, personId: string, personName: string, response: "confirmed" | "pending") => {
     const res = assignTaskToPerson(taskId, personId, response);
     if (res.success) {
+      // Keep the gathering in the list, even if it no longer matches the filter
+      const gathering = upcoming.find((item) => item.tasks.some((task) => task.id === taskId));
+      if (gathering) setKeptIds((prev) => new Set(prev).add(gathering.gathering.id));
       setQuickAssignTaskId(null);
       showToast(response === "confirmed" ? `Oppgaven ble direkte tildelt ${personName}!` : `${personName} er forespurt.`);
     } else {
@@ -66,19 +66,22 @@ export const GroupActivities: React.FC<GroupActivitiesProps> = ({ detail, showTo
     }
   };
 
-  // The months the group has activities in
-  const monthOptions = useMemo(
-    () => [
-      { id: "all", label: "Alle måneder" },
-      ...monthOptionsOf(groupGatherings.map((item) => item.gathering.startsAt)),
-    ],
-    [groupGatherings]
+  // Today's date for the person looking, as "2026-11-30"
+  const todayKey = parseIsoToDateAndTime(new Date().toISOString()).date;
+
+  // Activities from today on, not cancelled. Past ones are never shown.
+  const upcoming = useMemo(
+    () =>
+      groupGatherings.filter(
+        (item) => !item.gathering.cancelled && parseIsoToDateAndTime(item.gathering.startsAt).date >= todayKey
+      ),
+    [groupGatherings, todayKey]
   );
 
   // Per gathering, the people with a double booking on it: one pair per person and gathering
   const conflictPairs = useMemo(() => {
     const pairs = new Map<string, Set<string>>();
-    for (const item of groupGatherings) {
+    for (const item of upcoming) {
       for (const { task, assignedPersons } of item.taskItems) {
         for (const { person, response } of assignedPersons) {
           if (!person || (response !== "pending" && response !== "confirmed")) continue;
@@ -90,110 +93,67 @@ export const GroupActivities: React.FC<GroupActivitiesProps> = ({ detail, showTo
       }
     }
     return pairs;
-  }, [groupGatherings, dayLoads]);
+  }, [upcoming, dayLoads]);
   const conflictCount = Array.from(conflictPairs.values()).reduce((acc, people) => acc + people.size, 0);
   // Ignored when no conflict is left, so the list never stays empty by a stale filter
   const conflictsOnly = showConflictsOnly && conflictCount > 0;
 
-  // Filtered gatherings for this group
-  const filteredGroupGatherings = useMemo(() => {
-    return groupGatherings.filter((item) => {
-      if (selectedMonth !== "all" && monthKeyOf(item.gathering.startsAt) !== selectedMonth) {
-        return false;
-      }
-      if (selectedStatusFilter !== "all") {
-        if (item.staffing.color !== selectedStatusFilter) return false;
-      }
-      if (conflictsOnly && !conflictPairs.has(item.gathering.id)) return false;
-      return true;
-    });
-  }, [groupGatherings, selectedMonth, selectedStatusFilter, conflictsOnly, conflictPairs]);
+  // The default filter is set here, not in useState: the data can arrive after the first render
+  const hasLeaderTasks = upcoming.some((item) => item.tasks.length > 0);
+  const effectiveFilter: StatusFilter = chosenFilter ?? (hasLeaderAccess && hasLeaderTasks ? "mangler" : "alle");
 
-  // Flattened table rows for fast tabular overview across all semester activities
-  const tableRows = useMemo(() => {
-    const rows: GroupTableRow[] = [];
+  const mangler = upcoming.filter((item) => item.staffing.color === "red").length;
+  const venter = upcoming.filter((item) => item.staffing.color === "yellow").length;
+  const counts: Record<StatusFilter, number> = { mangler, venter, alle: upcoming.length };
 
-    filteredGroupGatherings.forEach((item) => {
-      const { gathering, taskItems } = item;
-      const gType = gathering.type === "arrangement" || !gathering.type ? "arrangement" : "gruppesamling";
-
-      taskItems.forEach(({ task, assignedPersons, confirmedCount, neededCount }) => {
-        if (assignedPersons.length > 0) {
-          assignedPersons.forEach(({ assignment, person, statusLabel, response }) => {
-            rows.push({
-              rowId: `${gathering.id}-${task.id}-${assignment.id}`,
-              gatheringId: gathering.id,
-              gatheringTitle: gathering.title,
-              gatheringType: gType,
-              startsAt: gathering.startsAt,
-              location: gathering.location,
-              taskId: task.id,
-              taskTitle: task.title,
-              neededCount,
-              confirmedCount,
-              assignedPersonName: person?.name,
-              assignedPersonId: person?.id,
-              statusLabel,
-              statusType: response,
-            });
-          });
-        } else {
-          // Vacant task without assignment
-          rows.push({
-            rowId: `${gathering.id}-${task.id}-vacant`,
-            gatheringId: gathering.id,
-            gatheringTitle: gathering.title,
-            gatheringType: gType,
-            startsAt: gathering.startsAt,
-            location: gathering.location,
-            taskId: task.id,
-            taskTitle: task.title,
-            neededCount,
-            confirmedCount: 0,
-            assignedPersonName: undefined,
-            assignedPersonId: undefined,
-            statusLabel: "Ubesatt",
-            statusType: "vacant",
-          });
-        }
-      });
-    });
-
-    return rows;
-  }, [filteredGroupGatherings]);
-
-  // Total urgent tasks in this group
-  const totalGroupUrgentTasks = useMemo(() => {
-    return groupGatherings.reduce((acc, item) => {
-      const urgentInGathering = item.tasks.filter((t) => t.status === "vacant").length;
-      return acc + urgentInGathering;
-    }, 0);
-  }, [groupGatherings]);
-
-  // What the people asked have answered, over all the activities of the group
-  const answers = useMemo(
-    () => tallyAnswers(groupGatherings.flatMap((item) => item.taskItems.flatMap((taskItem) => taskItem.assignedPersons.map(({ assignment }) => assignment)))),
-    [groupGatherings]
+  // The list: the upcoming activities that match the filter, or that were just kept in the list
+  const visible = useMemo(
+    () =>
+      upcoming.filter((item) => {
+        if (conflictsOnly) return conflictPairs.has(item.gathering.id);
+        if (keptIds.has(item.gathering.id)) return true;
+        if (effectiveFilter === "alle") return true;
+        return effectiveFilter === "mangler" ? item.staffing.color === "red" : item.staffing.color === "yellow";
+      }),
+    [upcoming, conflictsOnly, conflictPairs, keptIds, effectiveFilter]
   );
 
-  // Activities that lack people, and those where everybody is asked and not all have answered
-  const lackingCount = groupGatherings.filter((item) => item.staffing.color === "red").length;
-  const waitingCount = groupGatherings.filter((item) => item.staffing.color === "yellow").length;
-  // No activity has a task at all: «all covered» would then say nothing about the group
+  // Open or close all the visible activities that have tasks
+  const visibleWithTasks = useMemo(() => visible.filter((item) => item.tasks.length > 0), [visible]);
+  const allClosed = visibleWithTasks.length > 0 && visibleWithTasks.every((item) => closedIds.has(item.gathering.id));
+
+  const toggleAll = () => {
+    const ids = visibleWithTasks.map((item) => item.gathering.id);
+    setClosedIds((prev) => {
+      const next = new Set(prev);
+      if (allClosed) ids.forEach((id) => next.delete(id));
+      else ids.forEach((id) => next.add(id));
+      return next;
+    });
+  };
+
+  // Choosing a filter starts the list over: the kept activities and the conflict view are dropped
+  const chooseFilter = (filter: StatusFilter) => {
+    setChosenFilter(filter);
+    setKeptIds(new Set());
+    setShowConflictsOnly(false);
+  };
+
+  // The text when the list is empty
+  const emptyText =
+    effectiveFilter === "mangler"
+      ? upcoming.length === 0
+        ? "Ingen kommende aktiviteter."
+        : venter > 0
+        ? `Ingen aktiviteter mangler folk. Venter på svar: ${venter}.`
+        : "Alt er bemannet."
+      : effectiveFilter === "venter"
+      ? upcoming.length === 0
+        ? "Ingen kommende aktiviteter."
+        : "Ingen venter på svar."
+      : "Ingen kommende aktiviteter.";
+
   const hasAnyTasks = groupGatherings.some((item) => item.tasks.length > 0);
-
-  // Open every gathering in the filtered list that has tasks
-  const expandAllGatherings = () => {
-    const ids = filteredGroupGatherings.filter((item) => item.tasks.length > 0).map((item) => item.gathering.id);
-    setOpenGatheringIds((prev) => new Set([...Array.from(prev), ...ids]));
-  };
-
-  // From the table: open the gathering in the cards view with the task's quick-assign drawer
-  const assignSubstitute = (gatheringId: string, taskId: string) => {
-    setOpenGatheringIds((prev) => new Set(prev).add(gatheringId));
-    setQuickAssignTaskId(taskId);
-    setViewMode("kort");
-  };
 
   const openGathering = (gatheringId: string) => navigate(`/leder/samling/${gatheringId}`);
 
@@ -214,44 +174,16 @@ export const GroupActivities: React.FC<GroupActivitiesProps> = ({ detail, showTo
   };
 
   return (
-    <section
-      id="section-group-gatherings"
-      className="p-4 bg-white rounded-2xl border border-slate-200/80 shadow-xs space-y-3.5"
-    >
-      <div className="flex items-center justify-between">
-        <h2 className="text-xs font-bold uppercase tracking-wider text-slate-700 flex items-center gap-1.5">
-          <Calendar className="w-3.5 h-3.5 text-emerald-600" />
-          <span>Planlagte aktiviteter</span>
-        </h2>
-        <span className="text-[11px] text-slate-400 font-medium">
-          {filteredGroupGatherings.length} av {groupGatherings.length} aktiviteter
-        </span>
-      </div>
+    <section id="section-group-gatherings" className="space-y-3">
+      <h2 className={PC_HEADING}>Aktiviteter</h2>
 
-      {/* Compact Group Status Indicator */}
-      <GroupActivitiesStatusBanner
-        totalGroupUrgentTasks={totalGroupUrgentTasks}
-        lackingCount={lackingCount}
-        waitingCount={waitingCount}
-        hasAnyTasks={hasAnyTasks}
-        isAdmin={detail.isAdmin}
-        onShowUrgent={() => {
-          setSelectedStatusFilter("red");
-          setSelectedMonth("all");
-        }}
-        onShowNotCovered={() => {
-          setSelectedStatusFilter(lackingCount > 0 ? "red" : "yellow");
-          setSelectedMonth("all");
-        }}
-      />
-
-      {/* What the members have said yes to: a leader reads it here whether or not the groups are shown to the members */}
-      {answers.confirmed + answers.pending + answers.declined > 0 && (
-        <p id="group-answers-summary" className="flex items-center gap-2 flex-wrap text-[11px] font-bold">
-          <span className="px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-800">{answers.confirmed} har sagt ja</span>
-          {answers.pending > 0 && <span className="px-2 py-0.5 rounded-md bg-amber-100 text-amber-800">{answers.pending} venter på svar</span>}
-          {answers.declined > 0 && <span className="px-2 py-0.5 rounded-md bg-red-100 text-red-700">{answers.declined} kan ikke</span>}
-        </p>
+      {/* No activity has a task at all: «all covered» would then say nothing about the group */}
+      {!hasAnyTasks && (
+        <div id="group-status-no-tasks" className="px-3.5 py-2.5 bg-slate-50 rounded-xl border border-slate-200 shadow-2xs space-y-0.5">
+          <p className="text-xs font-semibold text-slate-800">Gruppen har ingen oppgaver ennå.</p>
+          <p className="text-[11px] text-slate-500">Oppgaver kommer hit når en rolle er knyttet til gruppen.</p>
+          {detail.isAdmin && <p className="text-[11px] text-slate-500">Det gjøres i Admin → Roller → Team.</p>}
+        </div>
       )}
 
       {/* Tasks of a shared role that no team has taken yet: this group may take them */}
@@ -259,41 +191,26 @@ export const GroupActivities: React.FC<GroupActivitiesProps> = ({ detail, showTo
         <GroupActivitiesUndistributed tasks={undistributedTasks} takeTask={takeTask} showToast={showToast} />
       )}
 
-      <GroupActivitiesControls
-        selectedMonth={selectedMonth}
-        onMonthChange={setSelectedMonth}
-        monthOptions={monthOptions}
-        selectedStatusFilter={selectedStatusFilter}
-        onStatusFilterChange={setSelectedStatusFilter}
-        viewMode={viewMode}
-        onViewModeChange={setViewMode}
+      <GroupActivitiesFilterBar
+        filter={effectiveFilter}
+        counts={counts}
+        onChooseFilter={chooseFilter}
+        conflictCount={conflictCount}
+        conflictsOnly={conflictsOnly}
+        onToggleConflicts={() => setShowConflictsOnly((prev) => !prev)}
+        showToggleAll={visibleWithTasks.length > 0}
+        allClosed={allClosed}
+        onToggleAll={toggleAll}
       />
 
-      {/* VISNING 1: KORTVISNING */}
-      {viewMode === "kort" && (
-        <GroupActivitiesCards
-          gatherings={filteredGroupGatherings}
-          conflictCount={conflictCount}
-          conflictsOnly={conflictsOnly}
-          onToggleConflictsOnly={() => setShowConflictsOnly((prev) => !prev)}
-          onExpandAll={expandAllGatherings}
-          onCollapseAll={() => setOpenGatheringIds(new Set())}
-          openGatheringIds={openGatheringIds}
-          onToggleGathering={toggleGathering}
-          onOpenGathering={openGathering}
-          actions={actions}
-        />
-      )}
-
-      {/* VISNING 2: TABELLVISNING (Kompakt Excel-stil oversikt over oppgaver) */}
-      {viewMode === "tabell" && (
-        <GroupActivitiesTable
-          rows={tableRows}
-          hasLeaderAccess={hasLeaderAccess}
-          onOpenGathering={openGathering}
-          onAssignSubstitute={assignSubstitute}
-        />
-      )}
+      <GroupActivitiesCards
+        items={visible}
+        closedIds={closedIds}
+        emptyText={emptyText}
+        onToggleGathering={toggleGathering}
+        onOpenGathering={openGathering}
+        actions={actions}
+      />
     </section>
   );
 };
