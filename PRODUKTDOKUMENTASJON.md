@@ -255,6 +255,7 @@ Regnskap er ikke en egen modul. Givertjeneste og Utleie skal registrere inntekte
 
 **Slik virker det**
 
+* **Menyen i admin** *(30. november 2026)*. Nederst på siden Moduler velger administrator hvilke punkter menyen viser, gruppert i Planlegging og Nettside. Alt vises til noen skjuler det. Valget gjelder alle som bruker admin, i menyen til venstre og på startsiden på mobil. Det er ikke tilgangsstyring: siden kan åpnes fra en snarvei eller adressen. Oversikt, Moduler, Database og Hjelp kan ikke skjules, og tilleggsmodulene styres av sin egen bryter. I demoen gjør eieren valget under Demo-oppsett; det gjelder alle besøkende og overlever nattens nullstilling. Databasereglene er ikke endret.
 * **Av til den er valgt.** En del er av til noen slår den på. En database der ingen har valgt, har alt av.
 * **Valget gjelder hele menigheten.** Det lagres i databasen, ikke i nettleseren, og alle som bruker admin, ser det samme.
 * **Av betyr borte, ikke slettet.** En del som er av, står ikke i menyen, og fanen tegnes ikke: den verken leser eller teller. Åpnes adressen likevel, sier siden at delen ikke er slått på, og viser veien til Moduler. Det som er registrert, blir stående, og er der når delen slås på igjen.

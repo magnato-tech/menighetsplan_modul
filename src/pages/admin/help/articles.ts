@@ -707,6 +707,7 @@ const moduler: HelpArticle = {
     "Noen deler bygger på en annen: Gruppechat og Husfellesskap krever Grupper, og Gudstjenesteplan krever Tjeneste og bemanning. Bryteren er låst til den andre er på.",
     "Tilleggene i admin, Analysebord, Besøk på nettsiden og Gaveformål under Givertjeneste, slås på med bryteren. Fanen dukker opp i menyen.",
     "Slå av igjen når noe ikke trengs. Ingenting slettes, og alt er der når det slås på igjen.",
+    "Under **Menyen i admin** skjuler dere de punktene i menyen dere ikke bruker. Skjulte punkter kan fortsatt åpnes med adressen, og ingenting slettes.",
   ],
   godt: "Det som står under Planlagt, er ikke laget ennå. Min side slås av og på under Flater i løsningen, der også menighetens hjemmeside velges.",
   seOgsa: ["losningen", "min-side", "analysebord", "besok", "flater"],

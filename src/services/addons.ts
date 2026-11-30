@@ -2,6 +2,7 @@ import { doc, onSnapshot, setDoc } from "firebase/firestore";
 import { db } from "../firebase";
 import { CMS_COLLECTIONS } from "../data/collections";
 import { ADDONS_DOC_ID, ADDONS_RECORD, parseAddonChoices, type AddonChoices, type AddonId } from "../utils/addons";
+import { parseHiddenMenu, type HideableMenuTab } from "../utils/adminMenu";
 import { parseMinSideModules, type GroupAudience, type MinSideModuleChoices, type MinSideModuleId } from "../utils/minSideModules";
 
 /**
@@ -71,4 +72,27 @@ export async function saveGroupAudience(audience: GroupAudience): Promise<void> 
     { recordType: ADDONS_RECORD, minSide: { grupper: audience !== "ingen" }, groupAudience: audience },
     { merge: true }
   );
+}
+
+/**
+ * Follows which entries of the admin menu are hidden (see utils/adminMenu.ts). They are kept in
+ * the add-ons' document, so this listens to the same document and reads only its own field.
+ */
+export function subscribeAdminMenu(onChange: (hidden: HideableMenuTab[]) => void, onError: (error: Error) => void): () => void {
+  return onSnapshot(
+    addonsRef(),
+    // Without this, a document that is not there is never confirmed: when the first answer comes
+    // from the cache, the server's «not there» changes only the metadata, and is not told
+    { includeMetadataChanges: true },
+    (snapshot) => {
+      if (!snapshot.exists() && snapshot.metadata.fromCache) return;
+      onChange(parseHiddenMenu(snapshot.data(), ADDONS_RECORD));
+    },
+    onError
+  );
+}
+
+/** Shows or hides one entry of the admin menu. Only that entry's field is written, so the other choices stand. */
+export async function saveAdminMenuEntry(tab: HideableMenuTab, shown: boolean): Promise<void> {
+  await setDoc(addonsRef(), { recordType: ADDONS_RECORD, adminMenu: { [tab]: shown } }, { merge: true });
 }

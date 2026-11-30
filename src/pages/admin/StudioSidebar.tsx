@@ -53,6 +53,8 @@ import { useMembershipApplications } from "../../hooks/useMembershipApplications
 import { useExternalCalendarPending } from "../../hooks/useExternalCalendarQueue";
 import { useStudioAppearance } from "./studioAppearance";
 import { StudioThemeIconButton, StudioThemeToggle } from "./StudioThemeToggle";
+import { useAdminMenu } from "../../hooks/useAdminMenu";
+import { isInMenu } from "../../utils/adminMenu";
 
 function tabPrefetchHandlers(tab: StudioTab) {
   return {
@@ -173,6 +175,9 @@ export const StudioSidebar: React.FC<StudioSidebarProps> = ({
   // The board counts its open tasks, and the open applications that have no task of their own
   const membershipOpenCount = openBoardCount(useMembershipClerkTasks(manageMembership), useMembershipApplications(manageMembership));
   const importPending = useExternalCalendarPending();
+  // The entries the congregation has hidden (see utils/adminMenu.ts). Only the menu leaves them out.
+  const { hidden } = useAdminMenu();
+  const shown = (tab: string) => isInMenu(hidden, tab);
 
   // A page of givertjeneste in the menu, looking like the other entries
   const givingMenuButton = (entry: AddonMenuEntry) => (
@@ -323,6 +328,7 @@ export const StudioSidebar: React.FC<StudioSidebarProps> = ({
                   <LayoutDashboard className="w-4 h-4" />
                   <span className="sidebar-text">Oversikt</span>
                 </button>
+                {shown("planlegger-medlemskap") && (
                 <button
                   type="button"
                   title="Oppgaver for protokollansvarlig og administrator"
@@ -344,6 +350,8 @@ export const StudioSidebar: React.FC<StudioSidebarProps> = ({
                     </span>
                   )}
                 </button>
+                )}
+                {shown("planlegger-personer") && (
                 <button
                   type="button"
                   title="Personer"
@@ -363,6 +371,7 @@ export const StudioSidebar: React.FC<StudioSidebarProps> = ({
                     {adminPersons.length}
                   </span>
                 </button>
+                )}
             </div>
           ) : (
             <>
@@ -420,6 +429,7 @@ export const StudioSidebar: React.FC<StudioSidebarProps> = ({
           {area === "nettside" && (
           <div className="space-y-1">
 
+            {shown("cms-sider") && (
             <button
               type="button"
               title="Sider & Innhold"
@@ -437,7 +447,9 @@ export const StudioSidebar: React.FC<StudioSidebarProps> = ({
               </div>
               <CountOrUnsaved count={pages.length} unsaved={unsavedTabs.includes("cms-sider")} />
             </button>
+            )}
 
+            {shown("cms-nyheter") && (
             <button
               type="button"
               title="Aktuelt & Nyheter"
@@ -455,7 +467,9 @@ export const StudioSidebar: React.FC<StudioSidebarProps> = ({
               </div>
               <CountOrUnsaved count={news.length} unsaved={unsavedTabs.includes("cms-nyheter")} />
             </button>
+            )}
 
+            {shown("cms-taler") && (
             <button
               type="button"
               title="Taler & Prekener"
@@ -473,8 +487,10 @@ export const StudioSidebar: React.FC<StudioSidebarProps> = ({
               </div>
               <CountOrUnsaved count={sermons.length} unsaved={unsavedTabs.includes("cms-taler")} />
             </button>
+            )}
 
             {!webEditor && (
+            shown("cms-stab") && (
             <button
               type="button"
               title="Lederskap & Stab"
@@ -494,8 +510,10 @@ export const StudioSidebar: React.FC<StudioSidebarProps> = ({
                 {staff.length}
               </span>
             </button>
+            )
             )}
 
+            {shown("cms-medier") && (
             <button
               type="button"
               title="Mediebibliotek"
@@ -515,7 +533,9 @@ export const StudioSidebar: React.FC<StudioSidebarProps> = ({
                 {mediaCount}
               </span>
             </button>
+            )}
 
+            {shown("cms-design") && (
             <button
               type="button"
               title="Tema & Designsystem"
@@ -532,7 +552,9 @@ export const StudioSidebar: React.FC<StudioSidebarProps> = ({
                 <span className="sidebar-text">Tema & Designsystem</span>
               </div>
             </button>
+            )}
 
+            {shown("cms-innstillinger") && (
             <button
               type="button"
               title="Nettside-innstillinger"
@@ -547,7 +569,9 @@ export const StudioSidebar: React.FC<StudioSidebarProps> = ({
               <Sliders className="w-4 h-4" />
               <span className="sidebar-text">Nettside-innstillinger</span>
             </button>
+            )}
 
+            {shown("cms-overstyringer") && (
             <button
               type="button"
               title="Arrangementer på nettsiden"
@@ -562,8 +586,10 @@ export const StudioSidebar: React.FC<StudioSidebarProps> = ({
               <Star className="w-4 h-4 text-amber-400" />
               <span className="sidebar-text">Arrangementer på nettsiden</span>
             </button>
+            )}
             {addonButtons}
 
+            {shown("cms-papirkurv") && (
             <button
               type="button"
               title="Papirkurv"
@@ -578,6 +604,7 @@ export const StudioSidebar: React.FC<StudioSidebarProps> = ({
               <Trash2 className="w-4 h-4" />
               <span className="sidebar-text">Papirkurv</span>
             </button>
+            )}
           </div>
           )}
 
@@ -585,6 +612,7 @@ export const StudioSidebar: React.FC<StudioSidebarProps> = ({
           {area === "planlegging" && (
           <div className="space-y-1">
 
+            {shown("planlegger-samlinger") && (
             <button
               type="button"
               title="Kalender"
@@ -612,8 +640,10 @@ export const StudioSidebar: React.FC<StudioSidebarProps> = ({
                 )}
               </div>
             </button>
+            )}
 
             {hasPlanner(level) && (
+            shown("planlegger-oppgaver") && (
             <button
               type="button"
               title="Trenger oppfølging"
@@ -638,9 +668,11 @@ export const StudioSidebar: React.FC<StudioSidebarProps> = ({
                 </>
               ) : null}
             </button>
+            )
             )}
 
             {hasPlanner(level) && (
+            shown("planlegger-grupper") && (
             <button
               type="button"
               title="Grupper & Husfellesskap"
@@ -667,8 +699,10 @@ export const StudioSidebar: React.FC<StudioSidebarProps> = ({
                 )}
               </span>
             </button>
+            )
             )}
 
+            {shown("planlegger-personer") && (
             <button
               type="button"
               title="Personer"
@@ -688,9 +722,11 @@ export const StudioSidebar: React.FC<StudioSidebarProps> = ({
                 {adminPersons.length}
               </span>
             </button>
+            )}
 
             {/* The sign-ins are the administrator's alone */}
             {currentUser.globalRole === "admin" && (
+            shown("innlogging") && (
             <button
               type="button"
               title="Innlogging"
@@ -705,9 +741,11 @@ export const StudioSidebar: React.FC<StudioSidebarProps> = ({
               <KeyRound className="w-4 h-4" />
               <span className="sidebar-text">Innlogging</span>
             </button>
+            )
             )}
 
             {manageMembership && (
+              shown("planlegger-medlemskap") && (
               <button
                 type="button"
                 title="Oppgaver for protokollansvarlig og administrator"
@@ -729,9 +767,11 @@ export const StudioSidebar: React.FC<StudioSidebarProps> = ({
                   </span>
                 )}
               </button>
+              )
             )}
 
             {/* Templates are for both levels: an event is repeated with or without the planner */}
+            {shown("planlegger-maler") && (
             <button
               type="button"
               title="Maler"
@@ -746,8 +786,10 @@ export const StudioSidebar: React.FC<StudioSidebarProps> = ({
               <LayoutTemplate className="w-4 h-4" />
               <span className="sidebar-text">Maler</span>
             </button>
+            )}
 
             {/* The annual wheel is a page of information for the administration, on both levels */}
+            {shown("arshjul") && (
             <button
               type="button"
               title="Årshjul"
@@ -762,9 +804,11 @@ export const StudioSidebar: React.FC<StudioSidebarProps> = ({
               <CalendarRange className="w-4 h-4" />
               <span className="sidebar-text">Årshjul</span>
             </button>
+            )}
 
             {/* E-mail goes to the people in the groups, so it is part of the planner */}
             {hasPlanner(level) && (
+            shown("epost") && (
             <button
               type="button"
               title="Send e-post"
@@ -779,9 +823,11 @@ export const StudioSidebar: React.FC<StudioSidebarProps> = ({
               <Mail className="w-4 h-4" />
               <span className="sidebar-text">Send e-post</span>
             </button>
+            )
             )}
 
             {hasPlanner(level) && (
+            shown("planlegger-roller") && (
             <button
               type="button"
               title="Roller"
@@ -801,6 +847,7 @@ export const StudioSidebar: React.FC<StudioSidebarProps> = ({
                 {studio.adminVolunteerRoles.length}
               </span>
             </button>
+            )
             )}
             {addonButtons}
           </div>

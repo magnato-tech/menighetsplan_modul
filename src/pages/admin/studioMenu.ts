@@ -1,6 +1,8 @@
 import { Badge, Calendar, CalendarRange, ClipboardList, FileText, FolderKanban, Headphones, Images, KeyRound, LayoutTemplate, ListTodo, Mail, Newspaper, Palette, Sliders, Star, Trash2, Users, type LucideIcon } from "lucide-react";
 import { useCms } from "../../context/CmsContext";
 import { useLevel } from "../../hooks/useLevel";
+import { useAdminMenu } from "../../hooks/useAdminMenu";
+import { isInMenu } from "../../utils/adminMenu";
 import { useStockImageCount } from "../../hooks/useStockImageCount";
 import { usePendingProposalCounts } from "../../hooks/useMemberProposals";
 import { useMembershipApplications } from "../../hooks/useMembershipApplications";
@@ -43,6 +45,8 @@ export function useStudioMenuEntries(studio: StudioData, area: StudioArea, optio
   const membershipOpen = openBoardCount(useMembershipClerkTasks(membershipManage), useMembershipApplications(membershipManage));
   const urgentTasksCount = withinWeeks(adminTasks, NEAR_WEEKS).filter(isUrgentTask).length;
   const importPending = useExternalCalendarPending();
+  // The entries the congregation has hidden (see utils/adminMenu.ts). Only the menu leaves them out.
+  const { hidden } = useAdminMenu();
 
   const planning: StudioMenuEntry[] = [
     {
@@ -110,5 +114,5 @@ export function useStudioMenuEntries(studio: StudioData, area: StudioArea, optio
     { tab: "cms-papirkurv", label: "Papirkurv", icon: Trash2, iconClass: "" },
   ];
 
-  return area === "nettside" ? website : planning;
+  return (area === "nettside" ? website : planning).filter((entry) => isInMenu(hidden, entry.tab));
 }
