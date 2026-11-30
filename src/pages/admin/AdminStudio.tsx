@@ -84,6 +84,7 @@ import {
   LazyYearWheelTab,
   LazyEmailTab,
   LazyAccountsTab,
+  LazyActivityTab,
 
   LazySermonsTab,
 
@@ -738,6 +739,10 @@ function AdminStudioContent() {
         </StudioTabPanel>
 
 
+
+        <StudioTabPanel tab="aktivitet" activeTab={activeTab} visited={mayShow("aktivitet")}>
+          <LazyActivityTab studio={studio} />
+        </StudioTabPanel>
 
         <StudioTabPanel tab="database-admin" activeTab={activeTab} visited={mayShow("database-admin")}>
 

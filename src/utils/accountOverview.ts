@@ -28,6 +28,8 @@ export interface AccountRow {
   createdAt: string | null;
   /** ISO time of the last sign-in, or null when there has been none. */
   lastLoginAt: string | null;
+  /** ISO time the account was last in use: Firebase renews a sign-in about once an hour while the app is open. Null when Firebase does not say. */
+  lastUsedAt: string | null;
 }
 
 export type AccountListAnswer = { ok: true; accounts: AccountRow[]; fetchedAt: string } | { ok: false; reason: AccountRefusal; message: string };
@@ -62,7 +64,7 @@ export interface AccountOverview {
   neverSignedIn: NeverSignedInRow[];
   /** By name. */
   cannotSignIn: CannotSignInRow[];
-  /** Newest sign-in first. */
+  /** Newest use first. */
   signedIn: SignedInRow[];
 }
 
@@ -70,6 +72,16 @@ export interface AccountOverview {
 const newestFirst = (a: AccountRow, b: AccountRow): number => (b.lastLoginAt ?? "").localeCompare(a.lastLoginAt ?? "");
 
 const byName = (a: Person, b: Person): number => a.name.localeCompare(b.name, "nb");
+
+/** The last time the account was in use: the later of its last renewal and its last sign-in. Null when neither is known. */
+export function lastActiveOf(account: AccountRow): string | null {
+  if (account.lastUsedAt === null) return account.lastLoginAt;
+  if (account.lastLoginAt === null) return account.lastUsedAt;
+  return account.lastUsedAt > account.lastLoginAt ? account.lastUsedAt : account.lastLoginAt;
+}
+
+// Newest use first. An account whose use is not known comes last.
+const newestUseFirst = (a: SignedInRow, b: SignedInRow): number => (lastActiveOf(b.account) ?? "").localeCompare(lastActiveOf(a.account) ?? "");
 
 /** Matches the accounts against the register, with the login rule of utils/logins.ts. */
 export function overviewOf(persons: readonly Person[], groups: readonly Group[], accounts: readonly AccountRow[]): AccountOverview {
@@ -99,11 +111,12 @@ export function overviewOf(persons: readonly Person[], groups: readonly Group[],
       cannotSignIn.push(blocked !== undefined ? { person, reason: "shared", address: blocked } : { person, reason: "no-email" });
       continue;
     }
-    // Signed in when any of the addresses has an account. The newest of them is the one shown.
+    // Signed in when any of the addresses has an account. The one used most recently is the one shown;
+    // where that is unknown for both, the newer sign-in is.
     const account = addresses
       .map((address) => accountOf.get(address))
       .filter((found): found is AccountRow => found !== undefined)
-      .sort(newestFirst)[0];
+      .sort((a, b) => (lastActiveOf(b) ?? "").localeCompare(lastActiveOf(a) ?? "") || newestFirst(a, b))[0];
     if (account) signedIn.push({ person, account });
     else neverSignedIn.push({ person, isLeader: leaderIds.has(person.id) });
   }
@@ -116,7 +129,7 @@ export function overviewOf(persons: readonly Person[], groups: readonly Group[],
     notInRegister.push({ address, account, shared: shared.has(address) });
   }
 
-  signedIn.sort((a, b) => newestFirst(a.account, b.account) || byName(a.person, b.person));
+  signedIn.sort((a, b) => newestUseFirst(a, b) || byName(a.person, b.person));
   neverSignedIn.sort((a, b) => Number(b.isLeader) - Number(a.isLeader) || byName(a.person, b.person));
   cannotSignIn.sort((a, b) => byName(a.person, b.person));
   notInRegister.sort((a, b) => newestFirst(a.account, b.account));

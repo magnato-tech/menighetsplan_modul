@@ -30,6 +30,28 @@ export function useGroupProposals(groupId: string, enabled: boolean): MemberProp
   return proposals;
 }
 
+/**
+ * Every proposal, whatever its status and date. For the Aktivitet page, which only an administrator opens.
+ * Nothing is read unless the caller may see them.
+ */
+export function useAllMemberProposals(enabled: boolean): MemberProposal[] {
+  const [proposals, setProposals] = useState<MemberProposal[]>([]);
+
+  useEffect(() => {
+    if (!enabled) {
+      setProposals([]);
+      return;
+    }
+    return onSnapshot(
+      collection(db, COLLECTIONS.MEMBER_PROPOSALS),
+      (snapshot) => setProposals(read(snapshot)),
+      (error) => handleFirestoreError(error, OperationType.GET, COLLECTIONS.MEMBER_PROPOSALS)
+    );
+  }, [enabled]);
+
+  return proposals;
+}
+
 /** How many proposals are waiting, per group. For the administrator's list of groups. */
 export function usePendingProposalCounts(enabled: boolean): Map<string, number> {
   const [counts, setCounts] = useState<Map<string, number>>(new Map());

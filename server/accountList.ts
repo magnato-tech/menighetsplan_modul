@@ -62,6 +62,13 @@ const isoOf = (value: unknown): string | null => {
   return Number.isNaN(time.getTime()) ? null : time.toISOString();
 };
 
+/** Firebase gives the last renewal of a sign-in (lastRefreshAt) as an RFC 3339 time. */
+const isoOfTime = (value: unknown): string | null => {
+  if (typeof value !== "string" || value === "") return null;
+  const time = Date.parse(value);
+  return Number.isNaN(time) ? null : new Date(time).toISOString();
+};
+
 /** The part of one account the tab shows. Anything else Google gives is left out here. */
 function rowOf(user: Record<string, unknown>): AccountRow {
   const email = textOf(user.email);
@@ -74,6 +81,7 @@ function rowOf(user: Record<string, unknown>): AccountRow {
     provider,
     createdAt: isoOf(user.createdAt),
     lastLoginAt: isoOf(user.lastLoginAt),
+    lastUsedAt: isoOfTime(user.lastRefreshAt),
   };
 }
 

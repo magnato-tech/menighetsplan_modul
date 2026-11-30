@@ -34,6 +34,7 @@ const TAB_AREAS: Record<StudioTab, StudioArea | null> = {
   "planlegger-grupper": "planlegging",
   "planlegger-personer": "planlegging",
   innlogging: "planlegging",
+  aktivitet: "planlegging",
   "planlegger-medlemskap": "planlegging",
   "planlegger-roller": "planlegging",
   "planlegger-maler": "planlegging",

@@ -64,9 +64,11 @@ describe("Gaveformål og innlogging er administratorens alene", () => {
     for (const who of [WEB_EDITOR, WEB_EDITOR_WITH_GIVERE, CLERK, CLERK_WITH_GIVERE, GIVING_ONLY, GIVERE_ONLY, NOBODY]) {
       expect(mayOpenTab("gaveformal", who)).toBe(false);
       expect(mayOpenTab("innlogging", who)).toBe(false);
+      expect(mayOpenTab("aktivitet", who)).toBe(false);
     }
     expect(mayOpenTab("gaveformal", ADMIN)).toBe(true);
     expect(mayOpenTab("innlogging", ADMIN)).toBe(true);
+    expect(mayOpenTab("aktivitet", ADMIN)).toBe(true);
   });
 });
 

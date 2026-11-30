@@ -662,7 +662,7 @@ const innlogging: HelpArticle = {
   hvor: "Planlegging → Innlogging",
   intro: "Se hvem i registeret som har kommet inn på Min side, og hvem som trenger hjelp til å komme inn.",
   steg: [
-    "Trykk **Oppdater** for å hente kontoene på nytt. **Har logget inn** viser alle som har kommet inn. Trykk på overskriften for å åpne listen.",
+    "Trykk **Oppdater** for å hente kontoene på nytt. **Har logget inn** viser alle som har kommet inn, med navn, når de sist logget inn og når de sist brukte appen. Gruppeledere er merket. De som brukte appen sist, står øverst. Trykk på overskriften for å lukke listen. «Sist brukt» kan være opptil omtrent en time unøyaktig, og en fane som har stått åpen, teller også.",
     "Under **Ble stoppet – feil e-post?**: de prøvde å logge inn, men adressen de brukte, står ikke på noen person i registeret. Rett adressen under **Personer**, så kommer de inn. Eller trykk **Legg til på person …**, velg personen, og adressen legges til som en ekstra adresse som kan logge inn.",
     "Under **Ba om lenke, men har ikke logget inn**: de fikk e-post med innloggingslenke, men har ikke brukt den. Kanskje havnet den i søppelpost? Ta kontakt, eller send dem en innloggingslenke fra **Send e-post**. Gruppeledere står først.",
     "Under **Ba om lenke med en adresse som ikke er i registeret**: noen ba om lenke med en adresse som ikke står i registeret, og fikk beskjed om det. Det kan være en adresse de bruker, men som ikke er lagt inn hos personen.",
@@ -673,6 +673,24 @@ const innlogging: HelpArticle = {
   passPa: "Oversikten virker bare i menighetens egen installasjon, der nøkkelen til innloggingen (FIREBASE_SERVICE_ACCOUNT) er lagt inn hos Vercel. Uten den vises en melding i stedet for listene.",
   tabs: ["innlogging"],
   // No picture yet: the demo has no real accounts to show. Take it in the congregation's installation, then remove this line.
+  utenBilde: true,
+};
+
+const aktivitet: HelpArticle = {
+  id: "aktivitet",
+  title: "Aktivitet",
+  hvor: "Planlegging → Aktivitet",
+  intro: "Se om gruppelederne har vært inne, hvordan gruppenes oppgaver er bemannet, og hva som har skjedd nylig.",
+  steg: [
+    "Skriv en dato i **Vis siden**, og eventuelt et **Klokkeslett (valgfritt)**, for å se hva som har skjedd etter det. Feltene starter tomme. **Tøm** fjerner valget. **Oppdater** henter innloggingene på nytt.",
+    "Tabellen viser hver gruppe med leder og nestleder, og når de sist brukte appen. Velg Med **Vis** velger du gruppetype, for eksempel **Tjenestegrupper**, **Husgrupper** eller **Ledergrupper**. **Sorter etter**: **Gruppe** eller **Leder**. Velg **Del inn**: **Ingen**, eller **Hvem har vært inne**, som deler gruppene i fem seksjoner: både leder og nestleder har vært inne, bare én av dem, ingen av dem, uten nestleder og uten leder. Haken betyr at personen har vært inne etter datoen du valgte, eller har logget inn minst én gang når ingen dato er valgt. Et kryss betyr at det ikke er tilfellet. Har en gruppe flere ledere eller nestledere, holder det at én av dem har vært inne.",
+    "Tallene gjelder gruppens oppgaver de neste **4 uker**, **8 uker** eller **13 uker**, ikke den enkelte lederen. **Ledig** er plasser uten noen, **Spurt** venter på svar, **Svart ja** har et registrert svar, **Satt opp** er tildelt eller tatt direkte, **Nei/forfall** har sagt nei, og **Personer** er antall ulike personer som har ja eller er satt opp.",
+    "Under **Siste hendelser** står det nyeste først: hvem som er spurt, satt opp, har sagt ja eller nei eller meldt forfall, nye forslag om personer, gruppemeldinger og endrede programmer. Trykk **Vis flere** for å se flere.",
+  ],
+  godt: "Ingenting nytt lagres: siden viser det som allerede finnes i løsningen. Bare en administrator ser den. «Sist brukt» kan være opptil omtrent en time unøyaktig, og en fane som har stått åpen, teller også.",
+  passPa: "Listen viser som regel ikke hvem som satte opp noen, og det som er fjernet eller endret etterpå, vises ikke. Et ja kan være registrert av en leder eller administrator. Teksten i meldinger vises ikke.",
+  tabs: ["aktivitet"],
+  // No picture yet: the demo has no real sign-ins to show. Take it in the congregation's installation, then remove this line.
   utenBilde: true,
 };
 
@@ -836,6 +854,7 @@ export const helpSections: HelpSection[] = [
       { kind: "article", article: arshjul },
       { kind: "article", article: epost },
       { kind: "article", article: innlogging },
+      { kind: "article", article: aktivitet },
       { kind: "article", article: roller },
     ],
   },

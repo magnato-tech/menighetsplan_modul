@@ -32,8 +32,8 @@ const LOGGED_IN = 1_763_628_000_000;
 
 const firstPage = {
   users: [
-    { localId: "konto-1", email: " Ada@Example.org ", emailVerified: true, disabled: false, providerUserInfo: [{ providerId: "google.com" }], createdAt: String(CREATED), lastLoginAt: String(LOGGED_IN) },
-    { localId: "konto-2", email: "bjorn@example.org", emailVerified: false, disabled: true, providerUserInfo: [{ providerId: "password" }], createdAt: String(CREATED), lastLoginAt: String(LOGGED_IN) },
+    { localId: "konto-1", email: " Ada@Example.org ", emailVerified: true, disabled: false, providerUserInfo: [{ providerId: "google.com" }], createdAt: String(CREATED), lastLoginAt: String(LOGGED_IN), lastRefreshAt: "2026-11-24T09:30:00Z" },
+    { localId: "konto-2", email: "bjorn@example.org", emailVerified: false, disabled: true, providerUserInfo: [{ providerId: "password" }], createdAt: String(CREATED), lastLoginAt: String(LOGGED_IN), lastRefreshAt: "ikke en tid" },
   ],
   nextPageToken: "side-2",
 };
@@ -104,9 +104,9 @@ describe("Kontolisten fra Firebase", () => {
       ok: true,
       fetchedAt: new Date(NOW).toISOString(),
       accounts: [
-        { email: "ada@example.org", emailVerified: true, disabled: false, provider: "google", createdAt: new Date(CREATED).toISOString(), lastLoginAt: new Date(LOGGED_IN).toISOString() },
-        { email: "bjorn@example.org", emailVerified: false, disabled: true, provider: "e-postlenke", createdAt: new Date(CREATED).toISOString(), lastLoginAt: new Date(LOGGED_IN).toISOString() },
-        { email: "ukjent@example.org", emailVerified: true, disabled: false, provider: "e-postlenke", createdAt: new Date(CREATED).toISOString(), lastLoginAt: null },
+        { email: "ada@example.org", emailVerified: true, disabled: false, provider: "google", createdAt: new Date(CREATED).toISOString(), lastLoginAt: new Date(LOGGED_IN).toISOString(), lastUsedAt: "2026-11-24T09:30:00.000Z" },
+        { email: "bjorn@example.org", emailVerified: false, disabled: true, provider: "e-postlenke", createdAt: new Date(CREATED).toISOString(), lastLoginAt: new Date(LOGGED_IN).toISOString(), lastUsedAt: null },
+        { email: "ukjent@example.org", emailVerified: true, disabled: false, provider: "e-postlenke", createdAt: new Date(CREATED).toISOString(), lastLoginAt: null, lastUsedAt: null },
       ],
     });
     const text = JSON.stringify(result.body);

@@ -60,8 +60,8 @@ describe("Innlogging-fanen", () => {
   test("viser listene med det som mangler, og merker gruppelederen som aldri har logget inn", async () => {
     requestAccountList.mockResolvedValue(
       ok([
-        { email: "ada@example.org", emailVerified: true, disabled: false, provider: "google", createdAt: null, lastLoginAt: "2026-11-20T08:00:00.000Z" },
-        { email: "gjest@example.org", emailVerified: false, disabled: false, provider: "e-postlenke", createdAt: null, lastLoginAt: null },
+        { email: "ada@example.org", emailVerified: true, disabled: false, provider: "google", createdAt: null, lastLoginAt: "2026-11-20T08:00:00.000Z", lastUsedAt: null },
+        { email: "gjest@example.org", emailVerified: false, disabled: false, provider: "e-postlenke", createdAt: null, lastLoginAt: null, lastUsedAt: null },
       ])
     );
     render(<AccountsTab studio={studio} />);
@@ -76,14 +76,21 @@ describe("Innlogging-fanen", () => {
     expect(within(screen.getByRole("heading", { name: "Kan ikke logge inn" }).closest("section") as HTMLElement).getByText("Mangler gyldig e-post")).toBeTruthy();
   });
 
-  test("listen over dem som har logget inn er lukket til man åpner den", async () => {
-    requestAccountList.mockResolvedValue(ok([{ email: "ada@example.org", emailVerified: true, disabled: false, provider: "google", createdAt: null, lastLoginAt: null }]));
+  test("listen over dem som har logget inn er åpen, med navn, sist logget inn og sist brukt, og kan lukkes", async () => {
+    requestAccountList.mockResolvedValue(
+      ok([{ email: "bjorn@example.org", emailVerified: true, disabled: false, provider: "google", createdAt: null, lastLoginAt: "2026-11-20T08:00:00.000Z", lastUsedAt: "2026-11-23T08:00:00.000Z" }])
+    );
     render(<AccountsTab studio={studio} />);
 
     const toggle = await screen.findByRole("button", { name: /Har logget inn \(1\)/ });
-    expect(screen.queryByText("Ada Admin")).toBeNull();
+    const list = toggle.closest("section") as HTMLElement;
+    const row = within(list).getByText("Bjørn Leder").closest("li") as HTMLElement;
+    expect(within(row).getByText("Gruppeleder")).toBeTruthy();
+    expect(row.textContent).toContain("sist logget inn");
+    expect(row.textContent).toContain("sist brukt");
+
     fireEvent.click(toggle);
-    expect(screen.getByText("Ada Admin")).toBeTruthy();
+    expect(within(list).queryByText("Bjørn Leder")).toBeNull();
   });
 
   test("ingen konfigurert tjenestenøkkel gir en rolig melding, og ingen lister", async () => {
@@ -172,7 +179,7 @@ describe("Lenkene som er bedt om", () => {
 describe("Legg til på person i listen over stoppede", () => {
   test("adressen legges til på den valgte personen, og det sies hva som ble gjort", async () => {
     requestAccountList.mockResolvedValue(
-      ok([{ email: "ny@example.org", emailVerified: true, disabled: false, provider: "google", createdAt: null, lastLoginAt: "2026-11-20T08:00:00.000Z" }])
+      ok([{ email: "ny@example.org", emailVerified: true, disabled: false, provider: "google", createdAt: null, lastLoginAt: "2026-11-20T08:00:00.000Z", lastUsedAt: null }])
     );
     render(<AccountsTab studio={studio} />);
 
@@ -185,7 +192,7 @@ describe("Legg til på person i listen over stoppede", () => {
 
 describe("Oppgaver for innlogginger som ble stoppet", () => {
   test("en adresse med åpen oppgave på tavlen viser «Oppgave åpen» i listen over dem som ble stoppet", async () => {
-    requestAccountList.mockResolvedValue(ok([{ email: "ukjent@example.org", emailVerified: true, disabled: false, provider: "google", createdAt: null, lastLoginAt: "2026-11-20T08:00:00.000Z" }]));
+    requestAccountList.mockResolvedValue(ok([{ email: "ukjent@example.org", emailVerified: true, disabled: false, provider: "google", createdAt: null, lastLoginAt: "2026-11-20T08:00:00.000Z", lastUsedAt: null }]));
     boardTasks.current = [
       { id: "loginproblem-1", kind: "loginUnknownEmail", status: "open", createdAt: "2026-11-20T08:00:00.000Z", loginAddress: "ukjent@example.org", personId: "", personName: "", instruction: "x" },
     ];
@@ -196,7 +203,7 @@ describe("Oppgaver for innlogginger som ble stoppet", () => {
   });
 
   test("en adresse uten oppgave viser ingen slik merking", async () => {
-    requestAccountList.mockResolvedValue(ok([{ email: "ukjent@example.org", emailVerified: true, disabled: false, provider: "google", createdAt: null, lastLoginAt: "2026-11-20T08:00:00.000Z" }]));
+    requestAccountList.mockResolvedValue(ok([{ email: "ukjent@example.org", emailVerified: true, disabled: false, provider: "google", createdAt: null, lastLoginAt: "2026-11-20T08:00:00.000Z", lastUsedAt: null }]));
     render(<MemoryRouter><AccountsTab studio={studio} /></MemoryRouter>);
 
     const row = (await screen.findByText("ukjent@example.org")).closest("li") as HTMLElement;

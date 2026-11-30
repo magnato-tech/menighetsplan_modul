@@ -31,6 +31,7 @@ import {
   LogOut,
   ClipboardList,
   KeyRound,
+  Activity,
 } from "lucide-react";
 import { countAddonsOn, isAddonOn } from "../../utils/addons";
 import { isAdministrator } from "../../utils/session";
@@ -740,6 +741,26 @@ export const StudioSidebar: React.FC<StudioSidebarProps> = ({
             >
               <KeyRound className="w-4 h-4" />
               <span className="sidebar-text">Innlogging</span>
+            </button>
+            )
+            )}
+
+            {/* The activity is the administrator's alone, like the sign-ins */}
+            {currentUser.globalRole === "admin" && (
+            shown("aktivitet") && (
+            <button
+              type="button"
+              title="Aktivitet"
+              {...tabPrefetchHandlers("aktivitet")}
+              onClick={() => onTabChange("aktivitet")}
+              className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-bold transition-all text-left cursor-pointer ${
+                activeTab === "aktivitet"
+                  ? "bg-indigo-600 text-white shadow-sm"
+                  : "text-[var(--studio-muted)] hover:text-[var(--studio-text)] hover:bg-[var(--studio-bg)]"
+              }`}
+            >
+              <Activity className="w-4 h-4" />
+              <span className="sidebar-text">Aktivitet</span>
             </button>
             )
             )}

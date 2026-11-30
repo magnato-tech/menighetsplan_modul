@@ -16,6 +16,7 @@ export const MENU_CHOICE_TEXT: Record<HideableMenuTab, MenuChoiceText> = {
   "planlegger-grupper": { label: "Grupper & Husfellesskap", part: "planlegging" },
   "planlegger-personer": { label: "Personer", part: "planlegging" },
   innlogging: { label: "Innlogging", part: "planlegging" },
+  aktivitet: { label: "Aktivitet", part: "planlegging" },
   "planlegger-medlemskap": { label: "Oppgaver", part: "planlegging" },
   "planlegger-maler": { label: "Maler", part: "planlegging" },
   arshjul: { label: "Årshjul", part: "planlegging" },

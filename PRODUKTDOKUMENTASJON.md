@@ -2397,9 +2397,33 @@ Bestilt av produkteier: se hvor mange oppgaver som er tatt siste døgn, uke og m
 | Nye og faste besøkende, kilde og utstyr | Måles ikke, eller spør hver besøkende om samtykke til å huske nettleseren | Måles ikke. Besøk telles anonymt (avgjort 7. oktober 2026, kapittel 2.5). En samtykkeboks på en menighets nettside koster mer tillit enn tallene er verdt |
 | Nivåer og tilleggsmoduler | To nivåer (Menighetsplattform, gratis, og Menighetsplan, betalt) og sju tilleggsmoduler som hver slås på for seg | Foreslått av produkteier 7. oktober 2026. Styringen av moduler er bygget (kapittel 2.6). De to nivåene ble bestemt 8. oktober 2026 og bygges som del av demoen (trinn 3) |
 
----
+### Innlogging: hvem som har logget inn, og når *(bygget 30. november 2026, ikke sluppet)*
 
-## 15. Skjermkrav og akseptansekriterier
+Bestilt av produkteier: vite navnet på dem som har logget inn, og når de sist var inne.
+
+* **«Har logget inn» står øverst**, rett under de fire tallene, og er åpen. Før lå den lukket nederst.
+* **Hver rad** har navn, merket «Gruppeleder» for ledere og nestledere, innloggingsmåte, første gang, sist logget inn og sist brukt. De som brukte appen sist, står øverst.
+* **«Sist brukt»** er når Firebase sist fornyet innloggingen (omtrent én gang i timen mens appen er åpen). Den kan være opptil omtrent en time unøyaktig, og en fane som har stått åpen, teller. Verdien finnes bakover i tid, men bare den siste.
+* **I demoen** vises oppdiktede kontoer, siden ingen logger inn der.
+* **Resten av fanen er som før.** Ingen ny lagring, og databasereglene er ikke endret.
+* **Hva folk har gjort av oppgaver hører ikke hjemme i denne fanen** (produkteier 30. november 2026).
+
+### Aktivitet i admin *(bygget 30. november 2026, ikke sluppet)*
+
+Bestilt av produkteier: se hva som skjer i løsningen, om gruppelederne har vært inne etter en oppdatering, og hvor mange frivillige gruppene har fått på plass. Egen side, fordi dette ikke hører hjemme i Innlogging.
+
+* **Ny side «Aktivitet»** under Innlogging i menyen, bare for administratorer og bare på nivået med planlegger. Kan skjules fra menyen som de andre punktene.
+* **«Vis siden»** med dato og klokkeslett, tomt til administrator fyller det ut. Da står det hvor mange gruppeledere som har vært inne etter det, hva som er nytt per gruppe, og hendelsene vises fra da.
+* **Gruppene:** leder og nestleder med når de sist brukte appen, og for de neste 4, 8 (vises først) eller 13 ukene: ledig, spurt, svart ja, satt opp, nei eller forfall og antall personer. Tallene gjelder gruppen, ikke den enkelte lederen.
+* **Egne kolonner for leder og nestleder**, hver person med hake eller kryss: med dato valgt om personen har vært inne etter den, uten dato om personen har logget inn minst én gang.
+* **Vis** gruppetype: alle (vises først), ledergrupper, strategigrupper, tjenestegrupper, husgrupper eller interessegrupper, med antall som på siden Grupper. Antall gruppeledere følger valget. Listen over hendelser følger ikke valget.
+* **Sorter etter** gruppe (vises først) eller leder. **Del inn** etter hvem som har vært inne: både leder og nestleder, bare én av dem, ingen av dem, uten nestleder, uten leder. Med flere ledere eller nestledere holder det at én av dem har vært inne. «Aktiv» betyr bare at personen har vært inne i appen.
+* **Siste hendelser:** spurt, satt opp, ja, nei, forfall, forslag om ny person, gruppemelding og endret program, nyeste først. Navnet på en foreslått person og teksten i en melding vises ikke.
+* **Bare det som lagres i dag.** Siden viser som regel ikke hvem som satte opp noen. Det som er fjernet eller endret etterpå, vises ikke, og et ja kan være registrert av en leder eller administrator. Ingenting nytt lagres, og databasereglene er ikke endret.
+* **I demoen** er tidspunktene for innlogging og for oppgavene funnet på (`exampleAccounts`, `exampleStamps`), og siden sier det.
+* **Neste trinn, ikke bestilt:** en logg over hvem som gjør hva. Krever nye regler og avklaring om personvern.
+
+ og akseptansekriterier
 
 ### 15.1 Skjermkrav for adminpanelet
 

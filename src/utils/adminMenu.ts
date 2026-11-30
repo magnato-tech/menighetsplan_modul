@@ -16,6 +16,7 @@ export const HIDEABLE_MENU_TABS = [
   "planlegger-grupper",
   "planlegger-personer",
   "innlogging",
+  "aktivitet",
   "planlegger-medlemskap",
   "planlegger-maler",
   "arshjul",

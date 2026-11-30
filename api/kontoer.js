@@ -257,6 +257,11 @@ var isoOf = (value) => {
   const time = new Date(Number(value));
   return Number.isNaN(time.getTime()) ? null : time.toISOString();
 };
+var isoOfTime = (value) => {
+  if (typeof value !== "string" || value === "") return null;
+  const time = Date.parse(value);
+  return Number.isNaN(time) ? null : new Date(time).toISOString();
+};
 function rowOf(user) {
   const email = textOf2(user.email);
   const providers = Array.isArray(user.providerUserInfo) ? user.providerUserInfo : [];
@@ -267,7 +272,8 @@ function rowOf(user) {
     disabled: user.disabled === true,
     provider,
     createdAt: isoOf(user.createdAt),
-    lastLoginAt: isoOf(user.lastLoginAt)
+    lastLoginAt: isoOf(user.lastLoginAt),
+    lastUsedAt: isoOfTime(user.lastRefreshAt)
   };
 }
 async function accountsOf(account, ask, nowSeconds) {

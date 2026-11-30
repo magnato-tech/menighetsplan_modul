@@ -20,6 +20,7 @@ export const STUDIO_TABS = [
   "planlegger-grupper",
   "planlegger-personer",
   "innlogging",
+  "aktivitet",
   "planlegger-medlemskap",
   "planlegger-roller",
   "planlegger-maler",
