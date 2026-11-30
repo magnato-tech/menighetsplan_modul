@@ -195,11 +195,11 @@ export const GatheringDetailView: React.FC<GatheringDetailViewProps> = ({
           </div>
           <div className="pt-2 flex flex-col gap-2">
             <Link
-              to={canAdminister ? studioTabUrl("planlegger-samlinger") : "/minside?view=kalender"}
+              to={canAdminister ? studioTabUrl("planlegger-samlinger") : "/minside"}
               className="inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold rounded-xl transition-colors shadow-xs"
             >
               <ArrowLeft className="w-4 h-4" />
-              Tilbake til {canAdminister ? "Samlinger" : "Kalender"}
+              Tilbake til {canAdminister ? "Samlinger" : "Min side"}
             </Link>
           </div>
         </div>
@@ -235,14 +235,15 @@ export const GatheringDetailView: React.FC<GatheringDetailViewProps> = ({
     if (await saveGatheringTemplate(template)) showToast(`Malen «${template.name}» er laget. Du finner den under Maler i menyen.`);
   };
 
-  // Opened with «Åpne planlegging» from the run sheet everyone sees: back goes there
+  // Opened with «Åpne planlegging» from the run sheet everyone sees: back goes there.
+  // Outside the admin it goes to Min side: the calendar there can be switched off.
   const backLink = fromRunSheet
     ? `/samling/${gathering.id}`
     : isExplicitAdminView
     ? studioTabUrl("planlegger-samlinger")
-    : "/minside?view=kalender";
+    : "/minside";
 
-  const backLabel = fromRunSheet ? "Kjøreplanen" : "Kalender";
+  const backLabel = fromRunSheet ? "Kjøreplanen" : isExplicitAdminView ? "Kalender" : "Min side";
 
   const actions: GatheringAction[] = [
     ...(canAdminister
