@@ -118,3 +118,18 @@ export function monthOptionsOf(isoStrings: string[]): { id: string; label: strin
     return { id, label: `${capitalize(MONTHS_SHORT[month - 1].replace(".", ""))} ${year}` };
   });
 }
+
+/** "Søn 13. · 11:00", the short weekday, the day and the time of an activity. */
+export function formatWeekdayDayTime(isoString: string): string {
+  const date = parse(isoString);
+  if (!date) return isoString;
+  return `${capitalize(WEEKDAYS_SHORT[date.getDay()].replace(".", ""))} ${date.getDate()}. · ${clockOf(date)}`;
+}
+
+/** "Desember" for the key "2026-12", with the year after it when it is not the year of now: "Januar 2027". */
+export function formatMonthHeading(monthKey: string, now: Date = new Date()): string {
+  const [year, month] = monthKey.split("-").map(Number);
+  if (!year || !month || month < 1 || month > 12) return monthKey;
+  const name = capitalize(MONTHS[month - 1]);
+  return year === now.getFullYear() ? name : `${name} ${year}`;
+}

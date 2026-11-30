@@ -1,6 +1,6 @@
 import React from "react";
-import { ChevronDown, ChevronRight, ChevronUp, Clock, MapPin } from "lucide-react";
-import { formatNorwegianDateTime } from "../../utils/dates";
+import { Check, ChevronDown, ChevronRight, SquareArrowOutUpRight } from "lucide-react";
+import { formatWeekdayDayTime } from "../../utils/dates";
 import { GroupActivitiesTaskRow } from "./GroupActivitiesTaskRow";
 import type { GroupActivityActions, GroupGathering } from "./groupActivitiesTypes";
 
@@ -12,100 +12,72 @@ interface GroupActivitiesGatheringCardProps {
   actions: GroupActivityActions;
 }
 
-// One gathering card in the cards view, with its task list when expanded
+// One gathering in the list: a header line, and its task rows when open
 export const GroupActivitiesGatheringCard: React.FC<GroupActivitiesGatheringCardProps> = ({ item, isExpanded, onToggle, onOpenDetail, actions }) => {
   const { gathering, tasks: gTasks, taskItems, totalNeeded, totalConfirmed, staffing } = item;
-  const isArrangement = gathering.type === "arrangement" || !gathering.type;
+  const hasTasks = gTasks.length > 0;
+  const isGreen = staffing.color === "green";
+  const stripe = staffing.color === "red" ? "border-l-red-400" : staffing.color === "yellow" ? "border-l-amber-400" : "border-l-emerald-400";
+
+  const dateAndTitle = (
+    <>
+      <span className="text-xs font-bold text-slate-900 whitespace-nowrap">{formatWeekdayDayTime(gathering.startsAt)}</span>
+      <span className="text-xs text-slate-600 truncate min-w-0">{gathering.title}</span>
+    </>
+  );
 
   return (
     <div
       id={`group-gathering-card-${gathering.id}`}
-      className={`p-3.5 bg-slate-50 rounded-2xl border transition-all space-y-3 ${
-        staffing.color === "red"
-          ? "border-red-200 ring-1 ring-red-100 bg-red-50/20"
-          : staffing.color === "yellow"
-          ? "border-amber-200 bg-amber-50/20"
-          : "border-slate-200"
-      }`}
+      className={`bg-white rounded-xl border border-slate-200 border-l-4 ${stripe} overflow-hidden`}
     >
-      {/* Header Row */}
-      <div className="flex items-start justify-between gap-2">
-        <div className="space-y-1">
-          <div className="flex items-center gap-2 flex-wrap">
-            <h3 className="text-xs font-bold text-slate-900">{gathering.title}</h3>
-            <span
-              className={`text-[9px] font-bold px-1.5 py-0.2 rounded uppercase ${
-                isArrangement
-                  ? "bg-blue-50 text-blue-700 border border-blue-100"
-                  : "bg-purple-50 text-purple-700 border border-purple-100"
-              }`}
-            >
-              {isArrangement ? "Arrangement" : "Gruppesamling"}
-            </span>
-          </div>
-
-          <div className="flex items-center gap-2 text-xs text-slate-500 font-medium">
-            <span className="flex items-center gap-1 font-semibold text-slate-700">
-              <Clock className="w-3.5 h-3.5 text-slate-400" />
-              {formatNorwegianDateTime(gathering.startsAt)}
-            </span>
-            {gathering.location && (
-              <>
-                <span className="text-slate-300">•</span>
-                <span className="flex items-center gap-1">
-                  <MapPin className="w-3.5 h-3.5 text-slate-400" />
-                  {gathering.location}
-                </span>
-              </>
-            )}
-          </div>
-        </div>
-
-        {/* Staffing Pill */}
-        <div className="text-right space-y-0.5">
-          <span
-            className={`inline-block text-[10px] font-bold px-2 py-0.5 rounded-full ${
-              staffing.color === "red"
-                ? "bg-red-100 text-red-700"
-                : staffing.color === "yellow"
-                ? "bg-amber-100 text-amber-800"
-                : "bg-emerald-100 text-emerald-800"
-            }`}
+      {/* Header row */}
+      <div className="flex items-center gap-2 bg-slate-50 px-2 py-2">
+        {hasTasks ? (
+          <button
+            type="button"
+            id={`btn-toggle-tasks-${gathering.id}`}
+            onClick={onToggle}
+            aria-expanded={isExpanded}
+            className="flex-1 min-w-0 flex items-center gap-2 text-left cursor-pointer"
           >
-            {staffing.color === "green" ? "🟢 Dekket" : staffing.badgeText}
-          </span>
-          <p className="text-[10px] text-slate-400 font-medium">
-            {totalConfirmed} av {totalNeeded} dekket
-          </p>
-        </div>
-      </div>
-
-      {/* Tasks Summary / Expander toggle */}
-      <div className="pt-2 border-t border-slate-200/60 flex items-center justify-between">
-        <button
-          type="button"
-          id={`btn-toggle-tasks-${gathering.id}`}
-          onClick={onToggle}
-          className="text-xs font-semibold text-slate-700 hover:text-slate-900 flex items-center gap-1 cursor-pointer"
-        >
-          <span>{gTasks.length} {gTasks.length === 1 ? "oppgave" : "oppgaver"}</span>
-          {isExpanded ? <ChevronUp className="w-3.5 h-3.5 text-slate-500" /> : <ChevronDown className="w-3.5 h-3.5 text-slate-500" />}
-        </button>
+            {isExpanded ? (
+              <ChevronDown className="w-4 h-4 shrink-0 text-slate-500" />
+            ) : (
+              <ChevronRight className="w-4 h-4 shrink-0 text-slate-500" />
+            )}
+            {dateAndTitle}
+            <span
+              role="img"
+              aria-label={`${totalConfirmed} av ${totalNeeded} dekket`}
+              className={`ml-auto shrink-0 inline-flex items-center gap-1 text-xs font-bold ${isGreen ? "text-emerald-700" : "text-slate-600"}`}
+            >
+              {isGreen && <Check className="w-3.5 h-3.5" />}
+              {totalConfirmed}/{totalNeeded}
+            </span>
+          </button>
+        ) : (
+          <div className="flex-1 min-w-0 flex items-center gap-2">
+            <span className="w-4 h-4 shrink-0" />
+            {dateAndTitle}
+          </div>
+        )}
 
         <button
           type="button"
           id={`btn-open-gathering-detail-${gathering.id}`}
           onClick={onOpenDetail}
-          className="text-xs font-bold text-emerald-700 hover:text-emerald-800 flex items-center gap-1 cursor-pointer"
+          aria-label="Åpne aktivitetsdetalj"
+          title="Åpne aktivitetsdetalj"
+          className="w-8 h-8 shrink-0 flex items-center justify-center rounded-lg text-slate-500 hover:text-emerald-700 hover:bg-white transition-colors cursor-pointer"
         >
-          <span>Åpne aktivitetsdetalj</span>
-          <ChevronRight className="w-3.5 h-3.5" />
+          <SquareArrowOutUpRight className="w-4 h-4" />
         </button>
       </div>
 
-      {/* Expanded Task list with assigned persons & direct action */}
-      {isExpanded && (
-        <div className="pt-2 space-y-2 border-t border-slate-200/60 animate-in fade-in duration-150">
+      {/* Task rows */}
+      {hasTasks && isExpanded && (
+        <div className="border-t border-slate-100 divide-y divide-slate-100">
           {taskItems.map((taskItem) => (
             <GroupActivitiesTaskRow key={taskItem.task.id} taskItem={taskItem} gathering={gathering} actions={actions} />
           ))}

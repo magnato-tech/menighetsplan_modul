@@ -7,14 +7,6 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 
-const roleState = vi.hoisted(() => ({
-  roles: [
-    { id: "role-taler", name: "Taler", groupId: "lovsang" },
-    { id: "role-lyd", name: "Lyd", groupId: "lyd" },
-    { id: "role-vertskap", name: "Vertskap", groupId: "lovsang" },
-  ] as { id: string; name: string; groupId?: string }[],
-}));
-
 const activityState = vi.hoisted(() => ({
   gatherings: [] as any[],
   members: [] as { id: string; name: string }[],
@@ -33,7 +25,7 @@ vi.mock("../src/hooks/useAppHooks", () => ({
     group: { id: groupId, name: "Lovsang", category: "tjenestegruppe", memberIds: [], leaderIds: ["gunnar"] },
     members: activityState.members,
     messages: [],
-    volunteerRoles: roleState.roles,
+    volunteerRoles: [],
     groupGatherings: activityState.gatherings,
     dayLoads: activityState.dayLoads,
     undistributedTasks: [],
@@ -49,7 +41,10 @@ vi.mock("../src/components/GroupChat", async () => {
 });
 vi.mock("../src/hooks/useMinSideModules", () => ({ useMinSideModules: () => ({ isOn: () => true }) }));
 vi.mock("../src/components/HusfellesskapView", () => ({ HusfellesskapView: () => null }));
-vi.mock("../src/pages/leaderGroup/GroupScheduleCard", () => ({ GroupScheduleCard: () => null }));
+vi.mock("../src/pages/leaderGroup/GroupScheduleCard", async () => {
+  const { createElement } = await import("react");
+  return { GroupScheduleCard: () => createElement("div", { "data-testid": "schedule-card" }) };
+});
 vi.mock("../src/pages/leaderGroup/GroupMembers", () => ({ GroupMembers: () => null }));
 vi.mock("../src/pages/leaderGroup/GroupMetaForm", () => ({ GroupMetaForm: () => null }));
 
@@ -72,7 +67,18 @@ const shown = (id: string) => {
   return !el.hidden && !el.classList.contains("hidden");
 };
 
-afterEach(cleanup);
+const byId = (id: string) => document.getElementById(id);
+
+// The activities below are dated December 2026: only upcoming ones are shown
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date("2026-11-30T12:00:00"));
+});
+
+afterEach(() => {
+  cleanup();
+  vi.useRealTimers();
+});
 
 describe("Gruppekortet på siden", () => {
   test("viser gruppen fra adressen, med aktiviteter som første fane", () => {
@@ -94,35 +100,28 @@ describe("Gruppekortet på siden", () => {
   test("fanene bytter på siden som før", () => {
     renderAt("/gruppe/lovsang");
 
-    fireEvent.click(document.getElementById("tab-btn-group-medlemmer")!);
+    fireEvent.click(byId("tab-btn-group-medlemmer")!);
     expect(shown("section-group-medlemmer-tab")).toBe(true);
     expect(shown("section-group-aktiviteter-tab")).toBe(false);
 
-    fireEvent.click(document.getElementById("tab-btn-group-chat")!);
+    fireEvent.click(byId("tab-btn-group-chat")!);
     expect(screen.getByTestId("group-chat")).toBeTruthy();
   });
 
-  test("viser rollene som hører til gruppen, og ikke rollene til andre grupper", () => {
+  test("møteplanen vises ikke i arbeidsvisningen, bare etter et trykk på blyanten", () => {
     renderAt("/gruppe/lovsang");
 
-    expect(document.getElementById("group-card-roles")!.textContent).toBe("Roller i gruppen: Taler, Vertskap");
-  });
-
-  test("uten roller på gruppen sies det i samme linje", () => {
-    const saved = roleState.roles;
-    roleState.roles = [{ id: "role-lyd", name: "Lyd", groupId: "lyd" }];
-    try {
-      renderAt("/gruppe/lovsang");
-      expect(document.getElementById("group-card-roles")!.textContent).toBe("Ingen roller er knyttet til gruppen ennå.");
-    } finally {
-      roleState.roles = saved;
-    }
+    expect(screen.queryByTestId("schedule-card")).toBeNull();
+    const pencil = byId("btn-edit-group-meta")!;
+    expect(pencil.getAttribute("aria-label")).toBe("Rediger gruppen");
+    fireEvent.click(pencil);
+    expect(screen.getByTestId("schedule-card")).toBeTruthy();
   });
 
   test("siden har tilbakelenken og rammen som før", () => {
     renderAt("/gruppe/lovsang");
 
-    expect(document.getElementById("btn-back-to-leader-nav")).not.toBeNull();
+    expect(byId("btn-back-to-leader-nav")!.getAttribute("aria-label")).toBe("Mine grupper");
     expect(document.querySelector(".min-h-screen")).not.toBeNull();
   });
 });
@@ -168,41 +167,44 @@ describe("Planlagte aktiviteter på gruppekortet", () => {
     activityState.assignTaskToPerson.mockClear();
   });
 
-  test("to aktiviteter kan være åpne samtidig, og hver lukkes for seg", () => {
+  test("alle er foldet ut, og hver lukkes for seg", () => {
     renderAt("/gruppe/lovsang");
 
-    fireEvent.click(document.getElementById("btn-toggle-tasks-samling-a")!);
-    fireEvent.click(document.getElementById("btn-toggle-tasks-samling-b")!);
-    expect(document.getElementById("group-gathering-task-oppg-a")).not.toBeNull();
-    expect(document.getElementById("group-gathering-task-oppg-b")).not.toBeNull();
+    expect(byId("group-gathering-task-oppg-a")).not.toBeNull();
+    expect(byId("group-gathering-task-oppg-b")).not.toBeNull();
 
-    fireEvent.click(document.getElementById("btn-toggle-tasks-samling-a")!);
-    expect(document.getElementById("group-gathering-task-oppg-a")).toBeNull();
-    expect(document.getElementById("group-gathering-task-oppg-b")).not.toBeNull();
+    fireEvent.click(byId("btn-toggle-tasks-samling-a")!);
+    expect(byId("group-gathering-task-oppg-a")).toBeNull();
+    expect(byId("group-gathering-task-oppg-b")).not.toBeNull();
+    expect(byId("btn-toggle-tasks-samling-a")!.getAttribute("aria-expanded")).toBe("false");
   });
 
-  test("«Fold ut alle» åpner alle, og «Fold sammen alle» lukker alle", () => {
+  test("symbolet øverst folder sammen alle, og folder ut alle igjen", () => {
     renderAt("/gruppe/lovsang");
 
-    fireEvent.click(document.getElementById("btn-group-expand-all")!);
-    expect(document.getElementById("group-gathering-task-oppg-a")).not.toBeNull();
-    expect(document.getElementById("group-gathering-task-oppg-b")).not.toBeNull();
+    const toggle = () => byId("btn-group-toggle-all")!;
+    expect(toggle().textContent).toBe("");
+    expect(toggle().getAttribute("aria-label")).toBe("Fold sammen alle");
 
-    fireEvent.click(document.getElementById("btn-group-collapse-all")!);
-    expect(document.getElementById("group-gathering-task-oppg-a")).toBeNull();
-    expect(document.getElementById("group-gathering-task-oppg-b")).toBeNull();
+    fireEvent.click(toggle());
+    expect(byId("group-gathering-task-oppg-a")).toBeNull();
+    expect(byId("group-gathering-task-oppg-b")).toBeNull();
+    expect(toggle().getAttribute("aria-label")).toBe("Fold ut alle");
+
+    fireEvent.click(toggle());
+    expect(byId("group-gathering-task-oppg-a")).not.toBeNull();
+    expect(byId("group-gathering-task-oppg-b")).not.toBeNull();
   });
 
-  test("«Forespør» gir oppgaven som venter, og «Tildel» gir den bekreftet", () => {
+  test("«Spør» gir oppgaven som venter, og «Tildel» gir den bekreftet", () => {
     renderAt("/gruppe/lovsang");
 
-    fireEvent.click(document.getElementById("btn-toggle-tasks-samling-a")!);
-    fireEvent.click(document.getElementById("btn-quick-assign-oppg-a")!);
-    fireEvent.click(document.getElementById("btn-do-quick-ask-oppg-a-per-1")!);
+    fireEvent.click(byId("btn-quick-assign-oppg-a")!);
+    fireEvent.click(byId("btn-do-quick-ask-oppg-a-per-1")!);
     expect(activityState.assignTaskToPerson).toHaveBeenLastCalledWith("oppg-a", "per-1", "pending");
 
-    fireEvent.click(document.getElementById("btn-quick-assign-oppg-a")!);
-    fireEvent.click(document.getElementById("btn-do-quick-assign-oppg-a-per-1")!);
+    fireEvent.click(byId("btn-quick-assign-oppg-a")!);
+    fireEvent.click(byId("btn-do-quick-assign-oppg-a-per-1")!);
     expect(activityState.assignTaskToPerson).toHaveBeenLastCalledWith("oppg-a", "per-1", "confirmed");
   });
 });
@@ -252,8 +254,7 @@ describe("Dobbeltbooking på samme dag", () => {
   test("en person med en annen oppgave samme dag får varsel på brikken", () => {
     renderAt("/gruppe/lovsang");
 
-    fireEvent.click(document.getElementById("btn-toggle-tasks-samling-a")!);
-    const badge = document.getElementById("warn-double-oppg-a-per-1")!;
+    const badge = byId("warn-double-oppg-a-per-1")!;
     expect(badge).not.toBeNull();
     expect(badge.getAttribute("title")).toBe("Har også: Oppgave oppg-b kl. 18:00");
     expect(badge.getAttribute("aria-label")).toBe("Har også: Oppgave oppg-b kl. 18:00");
@@ -262,34 +263,45 @@ describe("Dobbeltbooking på samme dag", () => {
   test("en person uten annen oppgave samme dag får ingen varsel", () => {
     renderAt("/gruppe/lovsang");
 
-    fireEvent.click(document.getElementById("btn-toggle-tasks-samling-c")!);
-    expect(document.getElementById("group-gathering-task-oppg-c")).not.toBeNull();
-    expect(document.getElementById("warn-double-oppg-c-per-2")).toBeNull();
+    expect(byId("group-gathering-task-oppg-c")).not.toBeNull();
+    expect(byId("warn-double-oppg-c-per-2")).toBeNull();
   });
 
   test("telleren viser antall mulige konflikter, og filteret skjuler aktiviteter uten varsel", () => {
     renderAt("/gruppe/lovsang");
 
-    expect(document.getElementById("btn-group-filter-conflicts")!.textContent).toBe("2 mulige konflikter");
-    expect(document.getElementById("group-gathering-card-samling-c")).not.toBeNull();
+    const counter = () => byId("btn-group-filter-conflicts")!;
+    expect(counter().textContent).toBe("2");
+    expect(counter().getAttribute("aria-label")).toBe("2 mulige konflikter");
+    expect(byId("group-gathering-card-samling-c")).not.toBeNull();
 
-    fireEvent.click(document.getElementById("btn-group-filter-conflicts")!);
-    expect(document.getElementById("btn-group-filter-conflicts")!.textContent).toBe("Vis alle");
-    expect(document.getElementById("group-gathering-card-samling-c")).toBeNull();
-    expect(document.getElementById("group-gathering-card-samling-a")).not.toBeNull();
+    fireEvent.click(counter());
+    expect(counter().getAttribute("aria-label")).toBe("Vis alle");
+    expect(byId("group-gathering-card-samling-c")).toBeNull();
+    expect(byId("group-gathering-card-samling-a")).not.toBeNull();
 
-    fireEvent.click(document.getElementById("btn-group-filter-conflicts")!);
-    expect(document.getElementById("group-gathering-card-samling-c")).not.toBeNull();
+    fireEvent.click(counter());
+    expect(byId("group-gathering-card-samling-c")).not.toBeNull();
   });
 
-  test("under en medlem i tildelingsvalget står det hvilken oppgave hen har samme dag, og Tildel virker", () => {
+  test("varselet viser aktiviteten også når den ikke mangler folk", () => {
+    activityState.gatherings[0].staffing = { color: "green", badgeText: "Dekket" };
     renderAt("/gruppe/lovsang");
 
-    fireEvent.click(document.getElementById("btn-toggle-tasks-samling-a")!);
-    fireEvent.click(document.getElementById("btn-quick-assign-oppg-a")!);
-    expect(screen.getByText("har allerede Oppgave oppg-b denne dagen")).toBeTruthy();
+    expect(byId("group-gathering-card-samling-a")).toBeNull();
+    fireEvent.click(byId("btn-group-filter-conflicts")!);
+    expect(byId("group-gathering-card-samling-a")).not.toBeNull();
+  });
 
-    fireEvent.click(document.getElementById("btn-do-quick-assign-oppg-a-per-1")!);
+  test("i tildelingsvalget står de ledige først, med hvilken oppgave de andre har samme dag", () => {
+    renderAt("/gruppe/lovsang");
+
+    fireEvent.click(byId("btn-quick-assign-oppg-a")!);
+    expect(screen.getByText("har allerede Oppgave oppg-b denne dagen")).toBeTruthy();
+    const order = [...document.querySelectorAll('[id^="btn-do-quick-assign-oppg-"]')].map((button) => button.id.slice(-5));
+    expect(order).toEqual(["per-2", "per-1"]);
+
+    fireEvent.click(byId("btn-do-quick-assign-oppg-a-per-1")!);
     expect(activityState.assignTaskToPerson).toHaveBeenLastCalledWith("oppg-a", "per-1", "confirmed");
   });
 });
