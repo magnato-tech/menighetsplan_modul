@@ -2348,6 +2348,8 @@ Bestilt av produkteier: se hvor mange oppgaver som er tatt siste døgn, uke og m
 
 **Databasereglene** er ikke endret.
 
+**Etterpå (30. november 2026, sluppet til Lillesand samme dag, bare denne endringen på `stabil`).** Tilbakeknappen på et arrangement utenfor admin heter «Min side» og går dit. Før het den «Kalender», også når kalendermodulen var av og den derfor landet på Mine oppgaver.
+
 ### Åpne produktvalg
 | Valg | Alternativer | Anbefaling |
 |:---|:---|:---|
