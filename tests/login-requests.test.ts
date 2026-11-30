@@ -10,7 +10,7 @@ const person = (id: string, name: string, email?: string): Person => ({ id, name
 const persons = [person("ola", "Ola Hansen", "ola@eksempel.no"), person("kari", "Kari Leder", "kari@eksempel.no"), person("uten", "Ulf Uten")];
 
 const request = (email: string, at: string, result: LoginRequest["result"], inRegister = true): LoginRequest => ({ email, at, inRegister, result });
-const account = (email: string, lastLoginAt: string | null): AccountRow => ({ email, emailVerified: true, disabled: false, provider: "e-postlenke", createdAt: null, lastLoginAt });
+const account = (email: string, lastLoginAt: string | null): AccountRow => ({ email, emailVerified: true, disabled: false, provider: "e-postlenke", createdAt: null, lastLoginAt, lastUsedAt: null });
 
 const MONDAY = "2026-11-16T10:00:00.000Z";
 const WEDNESDAY = "2026-11-18T10:00:00.000Z";

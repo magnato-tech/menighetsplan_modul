@@ -80,6 +80,7 @@ import {
   LazyYearWheelTab,
   LazyEmailTab,
   LazyAccountsTab,
+  LazyActivityTab,
 
   LazySermonsTab,
 
@@ -273,7 +274,7 @@ function AdminStudioContent() {
   // The sign-ins are the administrator's alone, whatever part of the admin someone else may use
   const mayShow = (tab: StudioTab) =>
     visitedTabs.includes(tab) &&
-    (tab !== "innlogging" || studio.currentUser.globalRole === "admin") &&
+    ((tab !== "innlogging" && tab !== "aktivitet") || studio.currentUser.globalRole === "admin") &&
     (!webEditor || webEditorMayOpen(tab)) &&
     (!membershipClerkOnly || membershipClerkMayOpen(tab));
 
@@ -723,6 +724,10 @@ function AdminStudioContent() {
         </StudioTabPanel>
 
 
+
+        <StudioTabPanel tab="aktivitet" activeTab={activeTab} visited={mayShow("aktivitet")}>
+          <LazyActivityTab studio={studio} />
+        </StudioTabPanel>
 
         <StudioTabPanel tab="database-admin" activeTab={activeTab} visited={mayShow("database-admin")}>
 

@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { inPeriod, overviewOf, type AccountRow } from "../src/utils/accountOverview";
+import { inPeriod, lastActiveOf, overviewOf, type AccountRow } from "../src/utils/accountOverview";
 import type { Group, Person } from "../src/types";
 
 // Every person and address here is made up.
@@ -12,6 +12,7 @@ const account = (email: string | null, lastLoginAt: string | null = null): Accou
   provider: "google",
   createdAt: "2026-01-01T10:00:00.000Z",
   lastLoginAt,
+  lastUsedAt: null,
 });
 const group = (id: string, leaderIds: string[], deputyLeaderIds?: string[]): Group => ({ id, name: id, leaderIds, memberIds: [], deputyLeaderIds });
 
@@ -87,6 +88,25 @@ describe("Innloggingsoversikten", () => {
     );
     expect(overview.signedIn.map((row) => row.person.id)).toEqual(["dora", "ada"]);
   });
+
+  test("sist brukt er den nyeste av sist innlogget og sist fornyet, og null når ingen av dem er kjent", () => {
+    const used = (email: string, lastLoginAt: string | null, lastUsedAt: string | null): AccountRow => ({ ...account(email, lastLoginAt), lastUsedAt });
+    expect(lastActiveOf(used("ada@example.org", "2026-11-01T08:00:00.000Z", "2026-11-24T08:00:00.000Z"))).toBe("2026-11-24T08:00:00.000Z");
+    expect(lastActiveOf(used("ada@example.org", "2026-11-20T08:00:00.000Z", "2026-11-02T08:00:00.000Z"))).toBe("2026-11-20T08:00:00.000Z");
+    expect(lastActiveOf(used("ada@example.org", null, null))).toBeNull();
+  });
+
+  test("den som har vært i bruk sist, står først blant dem som har logget inn", () => {
+    const overview = overviewOf(
+      persons,
+      groups,
+      [
+        { ...account("ada@example.org", "2026-11-24T08:00:00.000Z"), lastUsedAt: "2026-11-10T08:00:00.000Z" },
+        { ...account("dora@example.org", "2026-11-01T08:00:00.000Z"), lastUsedAt: "2026-11-25T08:00:00.000Z" },
+      ]
+    );
+    expect(overview.signedIn.map((row) => row.person.id)).toEqual(["dora", "ada"]);
+  });
 });
 
 describe("Perioden i Innlogging", () => {
@@ -116,6 +136,18 @@ describe("Innloggingsoversikten når en person har flere adresser", () => {
     expect(overview.signedIn[0].account.email).toBe("mari.privat@example.org");
     expect(overview.neverSignedIn).toEqual([]);
     expect(overview.notInRegister).toEqual([]);
+  });
+
+  test("den adressen som sist var i bruk vises, selv om den andre sist logget inn", () => {
+    const overview = overviewOf(
+      [mari],
+      [],
+      [
+        { ...account("mari@example.org", "2026-11-01T08:00:00.000Z"), lastUsedAt: "2026-11-28T08:00:00.000Z" },
+        account("mari.privat@example.org", "2026-11-20T08:00:00.000Z"),
+      ]
+    );
+    expect(overview.signedIn[0].account.email).toBe("mari@example.org");
   });
 
   test("aldri logget inn når ingen av adressene har konto, og en konto på en adresse som ikke kan logge inn, står utenfor registeret", () => {

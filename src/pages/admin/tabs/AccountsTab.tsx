@@ -12,6 +12,8 @@ import { Link } from "react-router-dom";
 import { useMembershipClerkTasks } from "../../../hooks/useMembershipClerkTasks";
 import { openLoginTaskFor } from "../../../utils/membershipClerkTasks";
 import { studioTabUrl, type StudioData } from "../studio";
+import { DEMO } from "../../../demo";
+import { exampleAccounts } from "../../../data/exampleAccounts";
 
 interface AccountsTabProps {
   studio: Pick<StudioData, "adminPersons" | "adminGroups">;
@@ -68,9 +70,15 @@ const Section: React.FC<{ title: string; help?: string; empty: boolean; children
 export const AccountsTab: React.FC<AccountsTabProps> = ({ studio }) => {
   const persons = useMemo(() => studio.adminPersons.map((row) => row.person), [studio.adminPersons]);
   const groups = useMemo(() => studio.adminGroups.map((row) => row.group), [studio.adminGroups]);
+  const leaderIds = useMemo(() => new Set(groups.flatMap((group) => [...group.leaderIds, ...(group.deputyLeaderIds ?? [])])), [groups]);
+  // The demo has no real sign-ins: made-up accounts stand in for them. Null outside the demo.
+  const exampleAnswer = useMemo<AccountListAnswer | null>(
+    () => (DEMO !== null ? { ok: true, accounts: exampleAccounts(persons, new Date()), fetchedAt: new Date().toISOString() } : null),
+    [persons]
+  );
   // undefined while the accounts are being fetched
   const [answer, setAnswer] = useState<AccountListAnswer | undefined>(undefined);
-  const [showSigned, setShowSigned] = useState(false);
+  const [showSigned, setShowSigned] = useState(true);
   // The period narrows who signed in and who was stopped; who never has, and who cannot, are the same in every period
   const [period, setPeriod] = useState<AccountPeriod>(null);
   // What the «Legg til på person» action said last, shown above the list it was done from
@@ -80,8 +88,12 @@ export const AccountsTab: React.FC<AccountsTabProps> = ({ studio }) => {
 
   const load = useCallback(() => {
     setAnswer(undefined);
+    if (exampleAnswer) {
+      setAnswer(exampleAnswer);
+      return;
+    }
     requestAccountList().then(setAnswer);
-  }, []);
+  }, [exampleAnswer]);
   useEffect(() => load(), [load]);
 
   const overview: AccountOverview | null = answer && answer.ok ? overviewOf(persons, groups, answer.accounts) : null;
@@ -111,6 +123,12 @@ export const AccountsTab: React.FC<AccountsTabProps> = ({ studio }) => {
           </button>
         </div>
       </div>
+
+      {exampleAnswer && (
+        <p role="status" className="p-3 rounded-xl border border-amber-500/40 bg-amber-500/10 text-xs text-[var(--studio-text)]">
+          Eksempler i demoen: kontoene under er laget av eksempelpersonene. Ingen har logget inn ekte.
+        </p>
+      )}
 
       {answer === undefined && <p className={`text-xs ${studioMuted}`}>Henter kontoene fra Firebase …</p>}
 
@@ -152,6 +170,42 @@ export const AccountsTab: React.FC<AccountsTabProps> = ({ studio }) => {
             <Count value={stopped.length} label="Ble stoppet" />
             <Count value={overview.cannotSignIn.length} label="Kan ikke logge inn" />
           </div>
+
+          <section className={studioCardPadded}>
+            <button
+              type="button"
+              onClick={() => setShowSigned((open) => !open)}
+              aria-expanded={showSigned}
+              className="w-full flex items-center justify-between text-left cursor-pointer"
+            >
+              <span className="text-sm font-black text-[var(--studio-text)]">{period === null ? "Har logget inn" : `Logget inn${inThePeriod}`} ({signedIn.length})</span>
+              {showSigned ? <ChevronUp className="w-4 h-4" aria-hidden="true" /> : <ChevronDown className="w-4 h-4" aria-hidden="true" />}
+            </button>
+            {showSigned && (
+              <>
+                <p className={`text-xs mt-2 ${studioMuted}`}>
+                  «Sist logget inn» er sist personen logget inn på nytt. «Sist brukt» er sist appen var åpen med innloggingen deres. De fleste forblir innlogget, så «sist brukt» er ofte nyere. Den kan være opptil omtrent en time unøyaktig, og en fane som har stått åpen, teller også.
+                </p>
+                {signedIn.length === 0 ? (
+                  <p className={`text-xs mt-3 ${studioMuted}`}>Ingen.</p>
+                ) : (
+                  <ul className="mt-3 divide-y divide-[var(--studio-border)]">
+                    {signedIn.map(({ person, account }) => (
+                      <li key={person.id} className="py-2.5 flex flex-wrap items-center gap-x-3 gap-y-1">
+                        <span className="text-xs font-bold text-[var(--studio-text)]">{person.name}</span>
+                        {leaderIds.has(person.id) && <Tag>Gruppeleder</Tag>}
+                        <span className={`text-[11px] ${studioMuted}`}>
+                          {`${PROVIDER_LABEL[account.provider]}, første gang ${when(account.createdAt)}, sist logget inn ${when(account.lastLoginAt)}${
+                            account.lastUsedAt !== null ? `, sist brukt ${when(account.lastUsedAt)}` : ""
+                          }`}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </>
+            )}
+          </section>
 
           {addedNote && <p role="status" className={`text-xs font-bold ${studioMuted}`}>{addedNote}</p>}
           <Section
@@ -246,33 +300,6 @@ export const AccountsTab: React.FC<AccountsTabProps> = ({ studio }) => {
               </li>
             ))}
           </Section>
-
-          <section className={studioCardPadded}>
-            <button
-              type="button"
-              onClick={() => setShowSigned((open) => !open)}
-              aria-expanded={showSigned}
-              className="w-full flex items-center justify-between text-left cursor-pointer"
-            >
-              <span className="text-sm font-black text-[var(--studio-text)]">{period === null ? "Har logget inn" : `Logget inn${inThePeriod}`} ({signedIn.length})</span>
-              {showSigned ? <ChevronUp className="w-4 h-4" aria-hidden="true" /> : <ChevronDown className="w-4 h-4" aria-hidden="true" />}
-            </button>
-            {showSigned &&
-              (signedIn.length === 0 ? (
-                <p className={`text-xs mt-3 ${studioMuted}`}>Ingen.</p>
-              ) : (
-                <ul className="mt-3 divide-y divide-[var(--studio-border)]">
-                  {signedIn.map(({ person, account }) => (
-                    <li key={person.id} className="py-2.5 flex flex-wrap items-center gap-x-3 gap-y-1">
-                      <span className="text-xs font-bold text-[var(--studio-text)]">{person.name}</span>
-                      <span className={`text-[11px] ${studioMuted}`}>
-                        {PROVIDER_LABEL[account.provider]}, første gang {when(account.createdAt)}, sist {when(account.lastLoginAt)}
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-              ))}
-          </section>
         </>
       )}
     </div>
