@@ -42,7 +42,7 @@ export const AgreementEndForm: React.FC<AgreementEndFormProps> = ({ agreement, s
         </p>
       )}
       <div className="flex gap-2">
-        <button type="submit" disabled={saving} className={`${studioPrimaryButton} disabled:opacity-50`}>
+        <button type="submit" disabled={saving} className={`${studioPrimaryButton} px-4 py-2 text-xs disabled:opacity-50`}>
           Avslutt avtalen
         </button>
         <button type="button" onClick={onCancel} className={studioSecondaryButton}>

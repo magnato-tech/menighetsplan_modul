@@ -121,7 +121,7 @@ export const NewGiverForm: React.FC<NewGiverFormProps> = ({ givers, persons, byP
                 type="button"
                 disabled={saving}
                 onClick={() => create({ personId: picked.id, name: picked.name })}
-                className={`${studioPrimaryButton} disabled:opacity-50`}
+                className={`${studioPrimaryButton} px-4 py-2 text-xs disabled:opacity-50`}
               >
                 Opprett giver
               </button>
@@ -150,7 +150,7 @@ export const NewGiverForm: React.FC<NewGiverFormProps> = ({ givers, persons, byP
             </label>
             <input id="new-giver-phone" type="text" value={phone} onChange={(event) => setPhone(event.target.value)} className={inputClass} />
           </div>
-          <button type="submit" disabled={saving} className={`${studioPrimaryButton} disabled:opacity-50`}>
+          <button type="submit" disabled={saving} className={`${studioPrimaryButton} px-4 py-2 text-xs disabled:opacity-50`}>
             Opprett giver
           </button>
         </form>

@@ -56,7 +56,7 @@ export const GiverList: React.FC<GiverListProps> = ({ givers, agreements, person
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h3 className="text-sm font-bold text-[var(--studio-text)]">Liste over givere</h3>
         {!creating && (
-          <button type="button" onClick={() => setCreating(true)} className={studioPrimaryButton}>
+          <button type="button" onClick={() => setCreating(true)} className={`${studioPrimaryButton} px-4 py-2 text-xs`}>
             Ny giver
           </button>
         )}

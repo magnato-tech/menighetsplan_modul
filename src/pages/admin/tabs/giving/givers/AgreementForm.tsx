@@ -132,7 +132,7 @@ export const AgreementForm: React.FC<AgreementFormProps> = ({ purposes, initial,
       )}
 
       <div className="flex gap-2">
-        <button type="submit" disabled={saving || noPurposes} className={`${studioPrimaryButton} disabled:opacity-50`}>
+        <button type="submit" disabled={saving || noPurposes} className={`${studioPrimaryButton} px-4 py-2 text-xs disabled:opacity-50`}>
           {saveLabel}
         </button>
         <button type="button" onClick={onCancel} className={studioSecondaryButton}>
