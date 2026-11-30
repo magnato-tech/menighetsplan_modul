@@ -2091,6 +2091,8 @@ git push origin origin/main:stabil
 
 **Sluppet til Lillesand 30. november 2026, enklere arbeidsvisning for gruppeledere** (produkteier: «slipp endringen til Lmk.menighetsplan.no»): bare denne endringen er lagt på `stabil`. Givertjenesten og valget av menypunkter i admin ligger på `main` og er ikke sluppet. Databasereglene er ikke endret.
 
+**Sluppet til Lillesand 30. november 2026, Aktivitet og navneliste i Innlogging** (`stabil` = `054a9d6`, `main` `a956633`; produkteier prøvde på localhost og ba om slipp): bare denne endringen er lagt på `stabil`. Givertjenesten og valget av menypunkter er ikke med, så «Aktivitet» kan ikke skjules fra menyen hos menigheten. Databasereglene er ikke endret. Typesjekk, tester og bygg var grønne på `stabil`, og begge adressene serverte de nye skriptene etterpå. Ikke sett innlogget hos Lillesand, og «sist brukt» er ennå ikke kontrollert mot ekte data.
+
 **Sluppet til Lillesand 24. november 2026** (etter beskjed fra produkteier, som prøvde endringene på localhost først): bare siste status per person og oppgave (forfall vises ikke flere ganger), Gudstjenester-fanen med ˅ og knappene Kjøreplan og Planlegg, tilbakeknappen fra kjøreplanen, tre vertikale prikker for «mer», og infoskjermen trinn 1 (`/skjerm`). Databasereglene er ikke endret.
 
 **Sluppet til Lillesand 24. november 2026, andre gang** (etter beskjed fra produkteier): testboksen for e-postutsendingen på «Send e-post». Databasereglene er ikke endret.
@@ -2397,7 +2399,7 @@ Bestilt av produkteier: se hvor mange oppgaver som er tatt siste døgn, uke og m
 | Nye og faste besøkende, kilde og utstyr | Måles ikke, eller spør hver besøkende om samtykke til å huske nettleseren | Måles ikke. Besøk telles anonymt (avgjort 7. oktober 2026, kapittel 2.5). En samtykkeboks på en menighets nettside koster mer tillit enn tallene er verdt |
 | Nivåer og tilleggsmoduler | To nivåer (Menighetsplattform, gratis, og Menighetsplan, betalt) og sju tilleggsmoduler som hver slås på for seg | Foreslått av produkteier 7. oktober 2026. Styringen av moduler er bygget (kapittel 2.6). De to nivåene ble bestemt 8. oktober 2026 og bygges som del av demoen (trinn 3) |
 
-### Innlogging: hvem som har logget inn, og når *(bygget 30. november 2026, ikke sluppet)*
+### Innlogging: hvem som har logget inn, og når *(sluppet 30. november 2026)*
 
 Bestilt av produkteier: vite navnet på dem som har logget inn, og når de sist var inne.
 
@@ -2408,7 +2410,7 @@ Bestilt av produkteier: vite navnet på dem som har logget inn, og når de sist 
 * **Resten av fanen er som før.** Ingen ny lagring, og databasereglene er ikke endret.
 * **Hva folk har gjort av oppgaver hører ikke hjemme i denne fanen** (produkteier 30. november 2026).
 
-### Aktivitet i admin *(bygget 30. november 2026, ikke sluppet)*
+### Aktivitet i admin *(sluppet 30. november 2026)*
 
 Bestilt av produkteier: se hva som skjer i løsningen, om gruppelederne har vært inne etter en oppdatering, og hvor mange frivillige gruppene har fått på plass. Egen side, fordi dette ikke hører hjemme i Innlogging.
 
