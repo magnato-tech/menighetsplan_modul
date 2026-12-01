@@ -33,14 +33,17 @@ import {
   KeyRound,
   Activity,
 } from "lucide-react";
-import { countAddonsOn } from "../../utils/addons";
+import { countAddonsOn, isAddonOn } from "../../utils/addons";
+import { givingPagesOf } from "../../utils/giving/pages";
+import { isAdministrator } from "../../utils/session";
+import { isTabInDemo } from "./demoTabs";
 import { hasPlanner } from "../../utils/level";
 import { useLevel } from "../../hooks/useLevel";
 import { DEMO } from "../../demo";
 import { webEditorMayOpen } from "./webEditor";
 import { SlidersHorizontal, Trash2 } from "lucide-react";
 import { useDemoOwner } from "../../hooks/useDemoOwner";
-import { STUDIO_ADDONS, addonMenuSections } from "./addons";
+import { GIVING_MENU_ENTRY, STUDIO_ADDONS, addonMenuSections, tabsOfEntry, type AddonMenuEntry } from "./addons";
 import { StudioData, StudioTab, NEAR_WEEKS, isUrgentTask, withinWeeks } from "./studio";
 import { prefetchStudioTab } from "./studioTabLoaders";
 import { STUDIO_AREAS, STUDIO_AREA_NAMES, areaOfTab, type StudioArea } from "./studioAreas";
@@ -52,6 +55,8 @@ import { useMembershipApplications } from "../../hooks/useMembershipApplications
 import { useExternalCalendarPending } from "../../hooks/useExternalCalendarQueue";
 import { useStudioAppearance } from "./studioAppearance";
 import { StudioThemeIconButton, StudioThemeToggle } from "./StudioThemeToggle";
+import { useAdminMenu } from "../../hooks/useAdminMenu";
+import { isInMenu } from "../../utils/adminMenu";
 
 function tabPrefetchHandlers(tab: StudioTab) {
   return {
@@ -78,6 +83,12 @@ interface StudioSidebarProps {
   webEditor?: boolean;
   /** Protokollansvarlig: only Personer and help, not the rest of admin. */
   membershipClerkOnly?: boolean;
+  /** Someone whose only way into the admin is a right in givertjeneste: the menu is only the page for the rights, and help. */
+  givingOnly?: boolean;
+  /** Holds a right in givertjeneste: «Gaver» is in the menu, with the pages the person sees (see utils/giving/pages.ts). */
+  givingRight?: boolean;
+  /** Holds the right «Givere»: the givers page is among the pages in «Gaver», and nobody else's (see utils/giving/pages.ts). */
+  givingIndividual?: boolean;
   /** The menu folds to icons on a larger screen (while a page is edited). The names stay for screen readers. */
   compact?: boolean;
   /** Shows the button that folds the menu and opens it again. Only on a larger screen. */
@@ -115,6 +126,9 @@ export const StudioSidebar: React.FC<StudioSidebarProps> = ({
   onLeaveStudio = (action) => action(),
   webEditor = false,
   membershipClerkOnly = false,
+  givingOnly = false,
+  givingRight = false,
+  givingIndividual = false,
   compact = false,
   onToggleCompact,
   topBarExtra,
@@ -136,38 +150,54 @@ export const StudioSidebar: React.FC<StudioSidebarProps> = ({
   );
   // The media library shows the images that come with the app next to the uploaded ones
   const mediaCount = media.filter((item) => item.status === "ready").length + useStockImageCount();
-  // The add-ons that are on, each in the part its tab belongs to
-  const addonEntries = (inDemo ? [] : addonMenuSections(addons))
+  // The add-ons that are on, each in the part its tab belongs to. In the demo, only the add-ons the demo has (see demoTabs.ts).
+  // «Gaver» is one entry for the pages of givertjeneste (see addons.ts). An administrator has it here, in the planning part,
+  // and anyone else has it below, where the pages were for them before.
+  const addonEntries = addonMenuSections(addons)
     .flatMap((section) => section.entries)
+    .filter((entry) => entry !== GIVING_MENU_ENTRY || isAdministrator(currentUser))
+    .filter((entry) => !inDemo || isTabInDemo(entry.tab))
     .filter((entry) => areaOfTab(entry.tab) === area && (!webEditor || webEditorMayOpen(entry.tab)));
+  // The pages of givertjeneste the person sees (see utils/giving/pages.ts). «Gaver» is in the menu when there is one
+  const givingPages = givingPagesOf({
+    isAdministrator: isAdministrator(currentUser),
+    individual: givingIndividual,
+    giving: givingRight,
+  });
+  const givingShown = isAddonOn(addons, "givertjeneste") && givingPages.length > 0;
   const waitingProposals = [...usePendingProposalCounts(hasPlanner(level)).values()].reduce((sum, count) => sum + count, 0);
   const manageMembership = canManageMembershipApplications(currentUser);
   // The board counts its open tasks, and the open applications that have no task of their own
   const membershipOpenCount = openBoardCount(useMembershipClerkTasks(manageMembership), useMembershipApplications(manageMembership));
   const importPending = useExternalCalendarPending();
+  // The entries the congregation has hidden (see utils/adminMenu.ts). Only the menu leaves them out.
+  const { hidden } = useAdminMenu();
+  const shown = (tab: string) => isInMenu(hidden, tab);
+
+  // One entry of the add-ons in the menu, looking like the other entries. «Gaver» is marked on any of its pages, and opens the
+  // first of them that the person sees.
+  const addonButton = (entry: AddonMenuEntry) => {
+    const target = entry === GIVING_MENU_ENTRY ? givingPages[0] ?? entry.tab : entry.tab;
+    const active = tabsOfEntry(entry).includes(activeTab);
+    return (
+      <button
+        key={entry.tab}
+        type="button"
+        title={entry.label}
+        {...tabPrefetchHandlers(target)}
+        onClick={() => onTabChange(target)}
+        className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-bold transition-all text-left cursor-pointer ${
+          active ? "bg-indigo-600 text-white shadow-sm" : "text-[var(--studio-muted)] hover:text-[var(--studio-text)] hover:bg-[var(--studio-bg)]"
+        }`}
+      >
+        <entry.icon className="w-4 h-4 text-[var(--studio-icon)]" />
+        <span className="sidebar-text">{entry.label}</span>
+      </button>
+    );
+  };
 
   // The add-ons that are on (see addons.ts), at the end of the part they belong to
-  const addonButtons = (
-    <>
-      {addonEntries.map((entry) => (
-        <button
-          key={entry.tab}
-          type="button"
-          title={entry.label}
-          {...tabPrefetchHandlers(entry.tab)}
-          onClick={() => onTabChange(entry.tab)}
-          className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-bold transition-all text-left cursor-pointer ${
-            activeTab === entry.tab
-              ? "bg-indigo-600 text-white shadow-sm"
-              : "text-[var(--studio-muted)] hover:text-[var(--studio-text)] hover:bg-[var(--studio-bg)]"
-          }`}
-        >
-          <entry.icon className="w-4 h-4 text-[var(--studio-icon)]" />
-          <span className="sidebar-text">{entry.label}</span>
-        </button>
-      ))}
-    </>
-  );
+  const addonButtons = <>{addonEntries.map(addonButton)}</>;
 
   return (
     <>
@@ -239,7 +269,7 @@ export const StudioSidebar: React.FC<StudioSidebarProps> = ({
           </div>
 
           {/* The two parts of the admin. Only this menu and the overview follow the choice. */}
-          {!webEditor && !membershipClerkOnly && surfaces.ownWebsite && (
+          {!webEditor && !membershipClerkOnly && !givingOnly && surfaces.ownWebsite && (
           <div role="tablist" aria-label="Del av admin" className="sidebar-hide grid grid-cols-2 gap-1 p-1 rounded-xl bg-[var(--studio-surface)]">
             {STUDIO_AREAS.map((choice) => (
               <button
@@ -260,7 +290,7 @@ export const StudioSidebar: React.FC<StudioSidebarProps> = ({
           </div>
           )}
 
-          {membershipClerkOnly ? (
+          {givingOnly ? null : membershipClerkOnly ? (
             <div className="space-y-1">
                 <button
                   type="button"
@@ -276,6 +306,7 @@ export const StudioSidebar: React.FC<StudioSidebarProps> = ({
                   <LayoutDashboard className="w-4 h-4" />
                   <span className="sidebar-text">Oversikt</span>
                 </button>
+                {shown("planlegger-medlemskap") && (
                 <button
                   type="button"
                   title="Oppgaver for protokollansvarlig og administrator"
@@ -297,6 +328,8 @@ export const StudioSidebar: React.FC<StudioSidebarProps> = ({
                     </span>
                   )}
                 </button>
+                )}
+                {shown("planlegger-personer") && (
                 <button
                   type="button"
                   title="Personer"
@@ -316,6 +349,7 @@ export const StudioSidebar: React.FC<StudioSidebarProps> = ({
                     {adminPersons.length}
                   </span>
                 </button>
+                )}
             </div>
           ) : (
             <>
@@ -373,6 +407,7 @@ export const StudioSidebar: React.FC<StudioSidebarProps> = ({
           {area === "nettside" && (
           <div className="space-y-1">
 
+            {shown("cms-sider") && (
             <button
               type="button"
               title="Sider & Innhold"
@@ -390,7 +425,9 @@ export const StudioSidebar: React.FC<StudioSidebarProps> = ({
               </div>
               <CountOrUnsaved count={pages.length} unsaved={unsavedTabs.includes("cms-sider")} />
             </button>
+            )}
 
+            {shown("cms-nyheter") && (
             <button
               type="button"
               title="Aktuelt & Nyheter"
@@ -408,7 +445,9 @@ export const StudioSidebar: React.FC<StudioSidebarProps> = ({
               </div>
               <CountOrUnsaved count={news.length} unsaved={unsavedTabs.includes("cms-nyheter")} />
             </button>
+            )}
 
+            {shown("cms-taler") && (
             <button
               type="button"
               title="Taler & Prekener"
@@ -426,8 +465,10 @@ export const StudioSidebar: React.FC<StudioSidebarProps> = ({
               </div>
               <CountOrUnsaved count={sermons.length} unsaved={unsavedTabs.includes("cms-taler")} />
             </button>
+            )}
 
             {!webEditor && (
+            shown("cms-stab") && (
             <button
               type="button"
               title="Lederskap & Stab"
@@ -447,8 +488,10 @@ export const StudioSidebar: React.FC<StudioSidebarProps> = ({
                 {staff.length}
               </span>
             </button>
+            )
             )}
 
+            {shown("cms-medier") && (
             <button
               type="button"
               title="Mediebibliotek"
@@ -468,7 +511,9 @@ export const StudioSidebar: React.FC<StudioSidebarProps> = ({
                 {mediaCount}
               </span>
             </button>
+            )}
 
+            {shown("cms-design") && (
             <button
               type="button"
               title="Tema & Designsystem"
@@ -485,7 +530,9 @@ export const StudioSidebar: React.FC<StudioSidebarProps> = ({
                 <span className="sidebar-text">Tema & Designsystem</span>
               </div>
             </button>
+            )}
 
+            {shown("cms-innstillinger") && (
             <button
               type="button"
               title="Nettside-innstillinger"
@@ -500,7 +547,9 @@ export const StudioSidebar: React.FC<StudioSidebarProps> = ({
               <Sliders className="w-4 h-4" />
               <span className="sidebar-text">Nettside-innstillinger</span>
             </button>
+            )}
 
+            {shown("cms-overstyringer") && (
             <button
               type="button"
               title="Arrangementer på nettsiden"
@@ -515,8 +564,10 @@ export const StudioSidebar: React.FC<StudioSidebarProps> = ({
               <Star className="w-4 h-4 text-amber-400" />
               <span className="sidebar-text">Arrangementer på nettsiden</span>
             </button>
+            )}
             {addonButtons}
 
+            {shown("cms-papirkurv") && (
             <button
               type="button"
               title="Papirkurv"
@@ -531,6 +582,7 @@ export const StudioSidebar: React.FC<StudioSidebarProps> = ({
               <Trash2 className="w-4 h-4" />
               <span className="sidebar-text">Papirkurv</span>
             </button>
+            )}
           </div>
           )}
 
@@ -538,6 +590,7 @@ export const StudioSidebar: React.FC<StudioSidebarProps> = ({
           {area === "planlegging" && (
           <div className="space-y-1">
 
+            {shown("planlegger-samlinger") && (
             <button
               type="button"
               title="Kalender"
@@ -565,8 +618,10 @@ export const StudioSidebar: React.FC<StudioSidebarProps> = ({
                 )}
               </div>
             </button>
+            )}
 
             {hasPlanner(level) && (
+            shown("planlegger-oppgaver") && (
             <button
               type="button"
               title="Trenger oppfølging"
@@ -591,9 +646,11 @@ export const StudioSidebar: React.FC<StudioSidebarProps> = ({
                 </>
               ) : null}
             </button>
+            )
             )}
 
             {hasPlanner(level) && (
+            shown("planlegger-grupper") && (
             <button
               type="button"
               title="Grupper & Husfellesskap"
@@ -620,8 +677,10 @@ export const StudioSidebar: React.FC<StudioSidebarProps> = ({
                 )}
               </span>
             </button>
+            )
             )}
 
+            {shown("planlegger-personer") && (
             <button
               type="button"
               title="Personer"
@@ -641,9 +700,11 @@ export const StudioSidebar: React.FC<StudioSidebarProps> = ({
                 {adminPersons.length}
               </span>
             </button>
+            )}
 
             {/* The sign-ins are the administrator's alone */}
             {currentUser.globalRole === "admin" && (
+            shown("innlogging") && (
             <button
               type="button"
               title="Innlogging"
@@ -658,10 +719,12 @@ export const StudioSidebar: React.FC<StudioSidebarProps> = ({
               <KeyRound className="w-4 h-4" />
               <span className="sidebar-text">Innlogging</span>
             </button>
+            )
             )}
 
             {/* The activity is the administrator's alone, like the sign-ins */}
             {currentUser.globalRole === "admin" && (
+            shown("aktivitet") && (
             <button
               type="button"
               title="Aktivitet"
@@ -676,9 +739,11 @@ export const StudioSidebar: React.FC<StudioSidebarProps> = ({
               <Activity className="w-4 h-4" />
               <span className="sidebar-text">Aktivitet</span>
             </button>
+            )
             )}
 
             {manageMembership && (
+              shown("planlegger-medlemskap") && (
               <button
                 type="button"
                 title="Oppgaver for protokollansvarlig og administrator"
@@ -700,9 +765,11 @@ export const StudioSidebar: React.FC<StudioSidebarProps> = ({
                   </span>
                 )}
               </button>
+              )
             )}
 
             {/* Templates are for both levels: an event is repeated with or without the planner */}
+            {shown("planlegger-maler") && (
             <button
               type="button"
               title="Maler"
@@ -717,8 +784,10 @@ export const StudioSidebar: React.FC<StudioSidebarProps> = ({
               <LayoutTemplate className="w-4 h-4" />
               <span className="sidebar-text">Maler</span>
             </button>
+            )}
 
             {/* The annual wheel is a page of information for the administration, on both levels */}
+            {shown("arshjul") && (
             <button
               type="button"
               title="Årshjul"
@@ -733,9 +802,11 @@ export const StudioSidebar: React.FC<StudioSidebarProps> = ({
               <CalendarRange className="w-4 h-4" />
               <span className="sidebar-text">Årshjul</span>
             </button>
+            )}
 
             {/* E-mail goes to the people in the groups, so it is part of the planner */}
             {hasPlanner(level) && (
+            shown("epost") && (
             <button
               type="button"
               title="Send e-post"
@@ -750,9 +821,11 @@ export const StudioSidebar: React.FC<StudioSidebarProps> = ({
               <Mail className="w-4 h-4" />
               <span className="sidebar-text">Send e-post</span>
             </button>
+            )
             )}
 
             {hasPlanner(level) && (
+            shown("planlegger-roller") && (
             <button
               type="button"
               title="Roller"
@@ -772,6 +845,7 @@ export const StudioSidebar: React.FC<StudioSidebarProps> = ({
                 {studio.adminVolunteerRoles.length}
               </span>
             </button>
+            )
             )}
             {addonButtons}
           </div>
@@ -781,6 +855,7 @@ export const StudioSidebar: React.FC<StudioSidebarProps> = ({
 
           {/* In both parts */}
           <div className="space-y-1 pt-2 border-t border-[var(--studio-border)]">
+            {givingShown && !isAdministrator(currentUser) && addonButton(GIVING_MENU_ENTRY)}
             <button
               type="button"
               title="Hjelp"
@@ -798,7 +873,7 @@ export const StudioSidebar: React.FC<StudioSidebarProps> = ({
           </div>
 
           {/* Nav Section: System & Database. Not for a web editor */}
-          {!inDemo && !webEditor && !membershipClerkOnly && (
+          {!inDemo && !webEditor && !membershipClerkOnly && !givingOnly && (
           <div className="space-y-1">
             <div className="sidebar-hide text-[10px] font-black uppercase tracking-wider text-[var(--studio-muted)] px-3 py-1">
               System & Database

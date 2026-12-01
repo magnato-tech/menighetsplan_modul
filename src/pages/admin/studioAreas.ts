@@ -45,6 +45,9 @@ const TAB_AREAS: Record<StudioTab, StudioArea | null> = {
   moduler: null,
   analyse: "planlegging",
   nettsidebesok: "nettside",
+  gaveformal: "planlegging",
+  "giver-givere": "planlegging",
+  "giver-innstillinger": "planlegging",
   "demo-oppsett": null,
 };
 

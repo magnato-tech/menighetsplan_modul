@@ -104,7 +104,7 @@ Demoen er appen installert én gang til, med egen database og egen adresse, og m
 * **CMS-et står under «Administrator»**, og er nevnt først i teksten på valget: «Redigerer nettsiden (CMS), planlegger arrangementer og holder personregisteret». Det hadde sin egen vei inn 9. oktober, og den ble tatt ut samme dag: den førte til samme administrator i samme admin, bare med en annen startside.
 * **Bytte rolle.** Den som er inne, har «Bytt rolle» i stripen, som fører til de samme valgene. «Logg ut» gjør det samme.
 * **Hvem man går inn som**, følger av registeret: av dem som har rollen, den som er med i flest grupper. Innholdet i demoen kan dermed byttes uten at noe annet må endres.
-* **Det demoen er uten** *(levert 9. oktober)*. «Database og Testdata» og «Moduler» står ikke i menyen, og tilleggsmodulene vises ikke, heller ikke om en skulle være slått på i databasen. Skrives adressen til en slik fane inn, sier siden at den ikke er med i demoen. Alt som tømmer databasen, nekter i demoen, uansett hvor det kalles fra.
+* **Det demoen er uten** *(levert 9. oktober)*. «Database og Testdata» og «Moduler» står ikke i menyen, og tilleggsmodulene vises ikke, heller ikke om en skulle være slått på i databasen. Skrives adressen til en slik fane inn, sier siden at den ikke er med i demoen. Alt som tømmer databasen, nekter i demoen, uansett hvor det kalles fra. **Unntaket er Givertjeneste** *(26. november 2026, produkteier)*: Gaver, med underfanene, vises for alle i demoen, med oppdiktede eksempler som nattens nullstilling legger inn på nytt.
 * **Nivåvelgeren** *(levert 8. oktober, tatt ut av stripen 14. oktober)* hadde to valg, Menighetsplattform og Menighetsplan. Produkteier tok den bort inntil videre: nivåene skiller seg foreløpig bare i deler av admin, så velgeren så ut som en knapp som ikke virket. Demoen viser hele produktet (Menighetsplan), og et nivå en besøkende valgte før, glemmes. Nivåene er fortsatt i koden og settes tilbake når trinn 3c bygges, den dagen en menighet vil ha bare nettside.
 * **Bare i demoen.** En menighets installasjon tegner aldri stripen, og spør aldri nettleseren om nivået.
 * **Forhåndsvisningen i admin** viser nettsiden uten stripe.
@@ -248,12 +248,14 @@ En **modul** er en del av produktet som en menighet enten har eller ikke har. Fa
 | Modul | Status |
 |:---|:---|
 | **Analyse** | **Levert** som to deler med hver sin bryter: **Analysebord** (kapittel 2.4) og **Besøk på nettsiden** (kapittel 2.5) |
-| Givertjeneste, Utleie, Arrangement, Kommunikasjon, Skjemaer, AI-assistent | **Planlagt.** Står bare som navn på siden. Ingenting er bygget, og ingenting bygges før produkteier ber om det |
+| **Givertjeneste** | **Under arbeid.** Bryteren, gaveformål, tilgang, givere og faste avtaler er bygget (kapittel 2.7) |
+| Utleie, Arrangement, Kommunikasjon, Skjemaer, AI-assistent | **Planlagt.** Står bare som navn på siden. Ingenting er bygget, og ingenting bygges før produkteier ber om det |
 
 Regnskap er ikke en egen modul. Givertjeneste og Utleie skal registrere inntekter og transaksjoner slik at de senere kan rapporteres og eksporteres til regnskap.
 
 **Slik virker det**
 
+* **Menyen i admin** *(30. november 2026)*. Nederst på siden Moduler velger administrator hvilke punkter menyen viser, gruppert i Planlegging og Nettside. Alt vises til noen skjuler det. Valget gjelder alle som bruker admin, i menyen til venstre og på startsiden på mobil. Det er ikke tilgangsstyring: siden kan åpnes fra en snarvei eller adressen. Oversikt, Moduler, Database og Hjelp kan ikke skjules, og tilleggsmodulene styres av sin egen bryter. I demoen gjør eieren valget under Demo-oppsett; det gjelder alle besøkende og overlever nattens nullstilling. Databasereglene er ikke endret.
 * **Av til den er valgt.** En del er av til noen slår den på. En database der ingen har valgt, har alt av.
 * **Valget gjelder hele menigheten.** Det lagres i databasen, ikke i nettleseren, og alle som bruker admin, ser det samme.
 * **Av betyr borte, ikke slettet.** En del som er av, står ikke i menyen, og fanen tegnes ikke: den verken leser eller teller. Åpnes adressen likevel, sier siden at delen ikke er slått på, og viser veien til Moduler. Det som er registrert, blir stående, og er der når delen slås på igjen.
@@ -267,6 +269,27 @@ Regnskap er ikke en egen modul. Givertjeneste og Utleie skal registrere inntekte
 
 * **Tilgang.** Siden skiller ikke mellom hva en menighet *har fått* og hva den *har slått på*: alle delene som finnes, kan slås på av den som er i admin. Tildeling av moduler og nivå per menighet er trinn 4 (kapittel 14), og krever publiserte databaseregler. Nivåene selv står i kapittel 1.3.
 * **Flatene.** Moduler styrer i dag faner i admin og tellingen på nettsiden. Min side og den offentlige nettsiden har ingen deler som styres av en modul.
+
+### 2.7 Givertjeneste *(leveranse 1 og 2a, 26. november 2026)*
+
+Et verktøy for økonomiansvarlig. Menighetsplan erstatter ikke regnskapet. Grunnmuren, giverne og de faste avtalene er bygget. Gaver kan ikke registreres ennå.
+
+| Del | Slik virker den |
+|:---|:---|
+| **Bryteren** | **Moduler → Givertjeneste**. Av til den er valgt |
+| **Gaveformål** (administrator) | Navn, og «Ordinær drift» eller «Øremerket». Typen velges én gang. Et formål slettes ikke, men tas ut av bruk |
+| **Menyen** *(1. desember)* | Ett punkt, **Gaver**, med underfanene **Givere** (den med «Givere»), **Gaveformål** (administrator) og **Innstillinger** (administrator og alle med en gavetilgang). Punktet vises bare for den som kan åpne minst én |
+| **Innstillinger** | Din tilgang, hvem som har tilgang, og betalingsinformasjonen fra nettside-innstillingene |
+| **Givere** (bare med «Givere») | Liste med søk og «Avtalt per måned». Ny giver fra personregisteret eller ekstern; samme person blir ikke giver to ganger. En giver slettes ikke, men settes til ikke aktiv |
+| **Giverkortet** | Opplysninger om giveren, og faste avtaler: ny, rett opplysninger, nytt beløp (den gamle avsluttes dagen før), pause, start igjen og avslutt. Skjermen sier alltid at avtalen ikke er bekreftet hos Vipps eller banken. En ekstern giver kan kobles til en person |
+| **Avtalt per måned** | Avtalene som gjelder i dag. Kvartal deles på 3 og år på 12 |
+| **Logg** | At et giverkort åpnes, skrives i loggen: hvem, hvilken giver og når |
+| **Fire tilganger** | Oversikt, Budsjett, Givere og Tilganger, gitt til én og én person. Ingen rolle gir dem, heller ikke administrator. Ingen kan endre sine egne |
+| **Google** | Tilgangen tas i bruk med Google, og virker bare med den Google-kontoen. Innloggingslenker på e-post åpner den ikke |
+| **Sporbarhet** | Hver tildeling og endring skrives i en logg som ikke kan endres |
+| **Demoen** | Alle ser sidene, med oppdiktede eksempler. Der er ingenting stengt |
+
+Første tilgang legges inn for hånd i Firebase Console (`docs/givertjeneste-oppsett.md`). Den som eier Firebase- og Vercel-prosjektet, kan teknisk se alle data.
 
 ---
 
@@ -1865,6 +1888,8 @@ Bestilt av produkteier. Ikke sluppet.
 
 ## 13. Kjente mangler
 
+*Givertjeneste: gaver, import, oversikt og budsjett finnes ikke ennå (kapittel 14).*
+
 Sortert etter hvor mye de betyr for en menighet som skal ta løsningen i bruk.
 
 | # | Mangel | Løses i |
@@ -1935,7 +1960,7 @@ Trinnene tas i rekkefølge. Et trinn er ferdig når det er prøvd, testene er gr
 
 **Slik er demoen bestemt**
 
-* **To nivåer, ikke tre valg.** Menighetsplan inneholder alt i Menighetsplattform. Tilleggsmodulene er ikke med i demoen.
+* **To nivåer, ikke tre valg.** Menighetsplan inneholder alt i Menighetsplattform. Tilleggsmodulene er ikke med i demoen, unntatt Givertjeneste (kapittel 2.7).
 * **Velgeren finnes bare i demoen**, og valget ligger i nettleseren til den som ser på. Hos en menighet bestemmer leverandøren nivået (trinn 4), og ingen velger det i nettleseren.
 * **Én felles demodatabase**, i sitt eget Firebase-prosjekt. Et nei til en oppgave på telefonen synes da på lederens skjerm med en gang. Databasen nullstilles hver natt, og det som tømmer den, er stengt.
 * **Den besøkende kan se en ekte menighets nettside** (bestemt 9. oktober 2026). Demoen har eksempelmenigheten og én kopi for hver menighet det er laget sett av. Valget er den besøkendes eget, og står øverst i stripen. Alle kopiene ligger i den ene demodatabasen, under hver sine samlinger. Eieren av demoen bestemmer hvilke menigheter som står i lista, og slår en menighet på når den har sagt ja. Bilder av de ansatte vises ikke.
@@ -1946,6 +1971,18 @@ Trinnene tas i rekkefølge. Et trinn er ferdig når det er prøvd, testene er gr
 * **Menighetsplattform tilbys etter invitasjon.** Det er gratis for menigheten, men oppsett og drift koster leverandøren per menighet.
 
 Trinn 2 og 4 er det samme som fase 1 under. Fase 2–4 fortsetter som før når trinnene er på plass.
+
+### Givertjeneste *(plan godkjent 26. november 2026, pågår)*
+
+Planen står i `docs/menighetsplan-givertjeneste-mvp-v1.md`. Hver leveranse planlegges, prøves og godkjennes før neste. Ingen ekte gaveopplysninger før personvernet i planens kapittel 3.5 er avklart.
+
+| Leveranse | Hva | Status |
+|:---:|:---|:---|
+| 1 | **Grunnmur og tilgang:** bryter under Moduler, gaveformål, tilgang per person, databaseregler for givere, avtaler og gaver, regeltester på GitHub | **Bygget 26. november**, ikke sluppet til Lillesand |
+| 2a | Givere, giverkort og faste avtaler | **Bygget 26. november**, ikke sluppet til Lillesand |
+| 2b | Manuell gaveregistrering, innbetalinger, retting og historikk | |
+| 3 | Innbetalinger: CSV-import og -eksport | |
+| 4 | Oversikt og gavebudsjett | |
 
 ### Infoskjerm i vestibylen *(avtalt 23. november 2026, pågår)*
 
@@ -2054,6 +2091,8 @@ git push origin origin/main:stabil
 **Sluppet til Lillesand 25. november 2026, veiledning for gruppeledere**: egen side på Min side, `/minside/veiledning-gruppeledere`, med rollen, ansvaret for å bemanne semesteret (tjenestegruppene og oppgavene), innlogging, slik spør du om en oppgave, statusene, semesterplanen, forfall og en sjekkliste for samtalen. Lenke fra Mine grupper og fra hjelpen (?) for dem som leder eller er nestleder i en gruppe. Databasereglene er ikke endret.
 
 **Sluppet til Lillesand 30. november 2026, enklere arbeidsvisning for gruppeledere** (produkteier: «slipp endringen til Lmk.menighetsplan.no»): bare denne endringen er lagt på `stabil`. Givertjenesten og valget av menypunkter i admin ligger på `main` og er ikke sluppet. Databasereglene er ikke endret.
+
+**Sluppet til Lillesand 30. november 2026, Aktivitet og navneliste i Innlogging** (`stabil` = `054a9d6`, `main` `a956633`; produkteier prøvde på localhost og ba om slipp): bare denne endringen er lagt på `stabil`. Givertjenesten og valget av menypunkter er ikke med, så «Aktivitet» kan ikke skjules fra menyen hos menigheten. Databasereglene er ikke endret. Typesjekk, tester og bygg var grønne på `stabil`, og begge adressene serverte de nye skriptene etterpå. Ikke sett innlogget hos Lillesand, og «sist brukt» er ennå ikke kontrollert mot ekte data.
 
 **Sluppet til Lillesand 24. november 2026** (etter beskjed fra produkteier, som prøvde endringene på localhost først): bare siste status per person og oppgave (forfall vises ikke flere ganger), Gudstjenester-fanen med ˅ og knappene Kjøreplan og Planlegg, tilbakeknappen fra kjøreplanen, tre vertikale prikker for «mer», og infoskjermen trinn 1 (`/skjerm`). Databasereglene er ikke endret.
 
@@ -2361,7 +2400,7 @@ Bestilt av produkteier: se hvor mange oppgaver som er tatt siste døgn, uke og m
 | Nye og faste besøkende, kilde og utstyr | Måles ikke, eller spør hver besøkende om samtykke til å huske nettleseren | Måles ikke. Besøk telles anonymt (avgjort 7. oktober 2026, kapittel 2.5). En samtykkeboks på en menighets nettside koster mer tillit enn tallene er verdt |
 | Nivåer og tilleggsmoduler | To nivåer (Menighetsplattform, gratis, og Menighetsplan, betalt) og sju tilleggsmoduler som hver slås på for seg | Foreslått av produkteier 7. oktober 2026. Styringen av moduler er bygget (kapittel 2.6). De to nivåene ble bestemt 8. oktober 2026 og bygges som del av demoen (trinn 3) |
 
-### Innlogging: hvem som har logget inn, og når *(bygget 30. november 2026, ikke sluppet)*
+### Innlogging: hvem som har logget inn, og når *(sluppet 30. november 2026)*
 
 Bestilt av produkteier: vite navnet på dem som har logget inn, og når de sist var inne.
 
@@ -2372,7 +2411,7 @@ Bestilt av produkteier: vite navnet på dem som har logget inn, og når de sist 
 * **Resten av fanen er som før.** Ingen ny lagring, og databasereglene er ikke endret.
 * **Hva folk har gjort av oppgaver hører ikke hjemme i denne fanen** (produkteier 30. november 2026).
 
-### Aktivitet i admin *(bygget 30. november 2026, ikke sluppet)*
+### Aktivitet i admin *(sluppet 30. november 2026)*
 
 Bestilt av produkteier: se hva som skjer i løsningen, om gruppelederne har vært inne etter en oppdatering, og hvor mange frivillige gruppene har fått på plass. Egen side, fordi dette ikke hører hjemme i Innlogging.
 

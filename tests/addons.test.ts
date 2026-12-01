@@ -1,5 +1,15 @@
 import { describe, expect, test } from "vitest";
-import { BUILT_MODULES, PLANNED_MODULES, PRODUCT_MODULES, STUDIO_ADDONS, addonMenuSections, addonOfTab, moduleName } from "../src/pages/admin/addons";
+import {
+  BUILT_MODULES,
+  PLANNED_MODULES,
+  PRODUCT_MODULES,
+  STUDIO_ADDONS,
+  addonMenuSections,
+  addonOfTab,
+  addonTabs,
+  moduleName,
+  type StudioAddon,
+} from "../src/pages/admin/addons";
 import { STUDIO_TABS } from "../src/pages/admin/studio";
 import { ADDON_IDS, ADDONS_RECORD, countAddonsOn, isAddonOn, parseAddonChoices } from "../src/utils/addons";
 
@@ -30,6 +40,7 @@ describe("Hvilke moduler som er på", () => {
         on: { analysebord: true, nettsidebesok: false, regnskap: true, givertjeneste: "ja" },
       })
     ).toEqual({ analysebord: true });
+    expect(parseAddonChoices({ recordType: ADDONS_RECORD, on: { givertjeneste: true } })).toEqual({ givertjeneste: true });
     // Anything but a plain yes is a no
     expect(parseAddonChoices({ recordType: ADDONS_RECORD, on: { analysebord: "true", nettsidebesok: 1 } })).toEqual({});
   });
@@ -49,20 +60,26 @@ describe("Modulene slik admin kjenner dem", () => {
     }
 
     // No tab belongs to two modules, or one of them could be turned off under the other
-    const tabs = STUDIO_ADDONS.flatMap((addon) => addon.menu.map((entry) => entry.tab));
+    const tabs = STUDIO_ADDONS.flatMap((addon) => addonTabs(addon));
     expect(new Set(tabs).size).toBe(tabs.length);
   });
 
   test("en fane vet hvilken modul den hører til, og fanene som alltid er der, hører ikke til noen", () => {
     expect(addonOfTab("analyse")?.id).toBe("analysebord");
     expect(addonOfTab("nettsidebesok")?.id).toBe("nettsidebesok");
+    // All three pages of givertjeneste belong to it, though the menu has one entry for them
+    expect(addonOfTab("gaveformal")?.id).toBe("givertjeneste");
+    expect(addonOfTab("giver-givere")?.id).toBe("givertjeneste");
+    expect(addonOfTab("giver-innstillinger")?.id).toBe("givertjeneste");
+    const giving = STUDIO_ADDONS.find((addon) => addon.id === "givertjeneste") as StudioAddon;
+    expect(addonTabs(giving)).toEqual(["giver-givere", "gaveformal", "giver-innstillinger"]);
     expect(addonOfTab("dashboard")).toBeUndefined();
     expect(addonOfTab("cms-sider")).toBeUndefined();
     // The page where the modules are turned on can never be turned off
     expect(addonOfTab("moduler")).toBeUndefined();
   });
 
-  test("produktet har sju moduler, og bare Analyse har noe å slå på", () => {
+  test("produktet har sju moduler, og Analyse og Givertjeneste har noe å slå på", () => {
     expect(PRODUCT_MODULES.map((module) => module.name)).toEqual([
       "Analyse",
       "Givertjeneste",
@@ -77,6 +94,7 @@ describe("Modulene slik admin kjenner dem", () => {
 
     expect(BUILT_MODULES.map((module) => [module.name, module.addons.map((addon) => addon.id)])).toEqual([
       ["Analyse", ["analysebord", "nettsidebesok"]],
+      ["Givertjeneste", ["givertjeneste"]],
     ]);
     // Every part that can be turned on belongs to a module, and to one only
     expect(PRODUCT_MODULES.flatMap((module) => module.addons).map((addon) => addon.id).sort()).toEqual([...ADDON_IDS].sort());
@@ -93,14 +111,16 @@ describe("Modulene slik admin kjenner dem", () => {
     expect(labels({ analysebord: true, nettsidebesok: true })).toEqual([
       ["Analyse", ["Analysebord → analyse", "Besøk på nettsiden → nettsidebesok"]],
     ]);
+    // Givertjeneste is one entry in the menu, «Gaver», which opens the first of its pages
+    expect(labels({ givertjeneste: true })).toEqual([["Givertjeneste", ["Gaver → giver-givere"]]]);
   });
 
   test("en modul som ikke er laget, er bare et navn: ingen bryter, ingen fane og ingenting i menyen", () => {
-    expect(PLANNED_MODULES.map((module) => module.name)).toEqual(["Givertjeneste", "Utleie", "Arrangement", "Kommunikasjon", "Skjemaer", "AI-assistent"]);
+    expect(PLANNED_MODULES.map((module) => module.name)).toEqual(["Utleie", "Arrangement", "Kommunikasjon", "Skjemaer", "AI-assistent"]);
     for (const module of PLANNED_MODULES) expect(module.addons).toEqual([]);
 
     // With every switch there is turned on, the menu still holds only what is built
     const everything = Object.fromEntries(ADDON_IDS.map((id) => [id, true]));
-    expect(addonMenuSections(everything).map((section) => section.heading)).toEqual(["Analyse"]);
+    expect(addonMenuSections(everything).map((section) => section.heading)).toEqual(["Analyse", "Givertjeneste"]);
   });
 });

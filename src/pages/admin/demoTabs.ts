@@ -1,14 +1,16 @@
-import { STUDIO_ADDONS } from "./addons";
+import { DEMO_ADDON_IDS } from "../../utils/addons";
+import { STUDIO_ADDONS, addonTabs } from "./addons";
 import type { StudioTab } from "./studio";
 
 // Which tabs of the admin the demo is without. The demo is one database shared by everyone who
 // looks at it, so nothing in it empties or replaces that database, and it shows the two levels
-// without the add-on modules. The menu and the gate in front of a tab (DemoGate.tsx) ask here.
+// without the add-on modules. The one exception is the add-ons named in DEMO_ADDON_IDS (utils/addons.ts),
+// which are on in the demo. The menu and the gate in front of a tab (DemoGate.tsx) ask here.
 
 export const NOT_IN_DEMO: readonly StudioTab[] = [
   "database-admin",
   "moduler",
-  ...STUDIO_ADDONS.flatMap((addon) => addon.menu.map((entry) => entry.tab)),
+  ...STUDIO_ADDONS.filter((addon) => !DEMO_ADDON_IDS.includes(addon.id)).flatMap((addon) => addonTabs(addon)),
 ];
 
 export const isTabInDemo = (tab: StudioTab): boolean => !NOT_IN_DEMO.includes(tab);

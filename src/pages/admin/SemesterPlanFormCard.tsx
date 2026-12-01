@@ -5,6 +5,7 @@ import { planFormProblems, planSummary, type SemesterPlan, type SemesterPlanForm
 import { newId } from "../../utils/id";
 import { clockToNorwegian, dayToNorwegian, norwegianToClock, norwegianToDay } from "../../utils/norwegianDateInput";
 import { studioCardPadded, studioInputFull, studioPrimaryButton, studioSecondaryButton } from "./studioTheme";
+import { NorwegianField } from "../../components/admin/NorwegianField";
 
 interface SemesterPlanFormCardProps {
   /** The plan being changed, or absent for a new one. */
@@ -41,41 +42,6 @@ function formOf(plan: SemesterPlan, reopen: boolean): SemesterPlanForm {
 }
 
 const labelClass = "block text-xs font-bold text-[var(--studio-text)] mb-1.5";
-
-interface NorwegianFieldProps {
-  id: string;
-  /** The stored value: an ISO day or "HH:MM". */
-  value: string;
-  /** Shows the stored value as Norwegian text. */
-  toText: (value: string) => string;
-  /** Reads the typed text back to the stored value, or "" while it is incomplete or invalid. */
-  fromText: (text: string) => string;
-  placeholder: string;
-  onChange: (value: string) => void;
-}
-
-/** A plain text field in Norwegian format. It keeps what is typed, and tidies it when the field is left. */
-const NorwegianField: React.FC<NorwegianFieldProps> = ({ id, value, toText, fromText, placeholder, onChange }) => {
-  const [text, setText] = useState(() => toText(value));
-  return (
-    <input
-      id={id}
-      type="text"
-      inputMode="numeric"
-      placeholder={placeholder}
-      value={text}
-      onChange={(event) => {
-        setText(event.target.value);
-        onChange(fromText(event.target.value));
-      }}
-      onBlur={() => {
-        const parsed = fromText(text);
-        if (parsed) setText(toText(parsed));
-      }}
-      className={studioInputFull}
-    />
-  );
-};
 
 /**
  * The form a semester plan is made and changed in. While it is filled in, it says how many events

@@ -13,6 +13,7 @@ import { SITE_PARAMETER } from "../../../utils/demoSite";
 import type { ShowFeedback } from "../studio";
 import { studioCard, studioInputFull, studioPrimaryButton, studioSecondaryButton } from "../studioTheme";
 import { AddonSwitch } from "./addons/AddonSwitch";
+import { AdminMenuChoices } from "./addons/AdminMenuChoices";
 
 interface DemoSetupTabProps {
   showFeedback: ShowFeedback;
@@ -284,6 +285,7 @@ export const DemoSetupTab: React.FC<DemoSetupTabProps> = ({ showFeedback }) => {
       ) : (
         <>
           <Congregations showFeedback={showFeedback} />
+          <AdminMenuChoices showFeedback={showFeedback} note="Valget gjelder alle som besøker demoen, og blir stående etter nattens nullstilling." />
           <section aria-label="Eierkoden" className="space-y-3 pt-2">
             {changingCode ? (
               <ChooseOwnerCode showFeedback={showFeedback} replacing />

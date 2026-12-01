@@ -7,6 +7,7 @@ import type { ShowFeedback, StudioTab } from "../studio";
 import { studioCard } from "../studioTheme";
 import { AddonCard } from "./addons/AddonCard";
 import { MinSideModules } from "./addons/MinSideModules";
+import { AdminMenuChoices } from "./addons/AdminMenuChoices";
 
 interface AddonsTabProps {
   showFeedback: ShowFeedback;
@@ -82,6 +83,8 @@ export const AddonsTab: React.FC<AddonsTabProps> = ({ showFeedback, onTabChange 
         ))}
 
       <MinSideModules showFeedback={showFeedback} />
+
+      <AdminMenuChoices showFeedback={showFeedback} />
 
       <section aria-label="Planlagte moduler" className="space-y-3">
         <h2 className={sectionHeading}>Planlagt</h2>
