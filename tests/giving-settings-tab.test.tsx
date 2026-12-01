@@ -1,10 +1,11 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { MemoryRouter } from "react-router-dom";
 import type { GivingAccess, GoogleSignIn } from "../src/utils/giving/access";
 import type { Person } from "../src/types";
 
-// Gaveinnstillinger, with the database and the sign-in mocked: nothing is sent anywhere. Everything here is made up.
+// Gaver → Innstillinger, with the database and the sign-in mocked: nothing is sent anywhere. Everything here is made up.
 
 const { app, cms, state, installation, confirmMock } = vi.hoisted(() => ({
   app: {
@@ -60,7 +61,11 @@ import { reportWriteError } from "../src/services/writeErrors";
 
 const showFeedback = vi.fn();
 const renderTab = async () => {
-  render(<GivingSettingsTab showFeedback={showFeedback} />);
+  render(
+    <MemoryRouter>
+      <GivingSettingsTab showFeedback={showFeedback} />
+    </MemoryRouter>
+  );
   // The sign-in is read before the rights are known, and the list after that: wait until the page has its answers
   await waitFor(() => expect(screen.queryByText(/^Henter/)).toBeNull());
 };

@@ -34,6 +34,7 @@ import {
   Activity,
 } from "lucide-react";
 import { countAddonsOn, isAddonOn } from "../../utils/addons";
+import { givingPagesOf } from "../../utils/giving/pages";
 import { isAdministrator } from "../../utils/session";
 import { isTabInDemo } from "./demoTabs";
 import { hasPlanner } from "../../utils/level";
@@ -42,7 +43,7 @@ import { DEMO } from "../../demo";
 import { webEditorMayOpen } from "./webEditor";
 import { SlidersHorizontal, Trash2 } from "lucide-react";
 import { useDemoOwner } from "../../hooks/useDemoOwner";
-import { STUDIO_ADDONS, addonMenuSections, type AddonMenuEntry } from "./addons";
+import { GIVING_MENU_ENTRY, STUDIO_ADDONS, addonMenuSections, tabsOfEntry, type AddonMenuEntry } from "./addons";
 import { StudioData, StudioTab, NEAR_WEEKS, isUrgentTask, withinWeeks } from "./studio";
 import { prefetchStudioTab } from "./studioTabLoaders";
 import { STUDIO_AREAS, STUDIO_AREA_NAMES, areaOfTab, type StudioArea } from "./studioAreas";
@@ -84,9 +85,9 @@ interface StudioSidebarProps {
   membershipClerkOnly?: boolean;
   /** Someone whose only way into the admin is a right in givertjeneste: the menu is only the page for the rights, and help. */
   givingOnly?: boolean;
-  /** Holds a right in givertjeneste: the page for the rights is in the menu. */
+  /** Holds a right in givertjeneste: «Gaver» is in the menu, with the pages the person sees (see utils/giving/pages.ts). */
   givingRight?: boolean;
-  /** Holds the right «Givere»: the givers page is in the menu, and nobody else's (see tabAccess.ts). */
+  /** Holds the right «Givere»: the givers page is among the pages in «Gaver», and nobody else's (see utils/giving/pages.ts). */
   givingIndividual?: boolean;
   /** The menu folds to icons on a larger screen (while a page is edited). The names stay for screen readers. */
   compact?: boolean;
@@ -149,28 +150,21 @@ export const StudioSidebar: React.FC<StudioSidebarProps> = ({
   );
   // The media library shows the images that come with the app next to the uploaded ones
   const mediaCount = media.filter((item) => item.status === "ready").length + useStockImageCount();
-  // The add-ons that are on, each in the part its tab belongs to
-  // The page for the rights is not in its part: it is in the menu for everyone with a right (see below). The gift
-  // purposes are for the administrator alone. In the demo, only the add-ons the demo has (see demoTabs.ts).
+  // The add-ons that are on, each in the part its tab belongs to. In the demo, only the add-ons the demo has (see demoTabs.ts).
+  // «Gaver» is one entry for the pages of givertjeneste (see addons.ts). An administrator has it here, in the planning part,
+  // and anyone else has it below, where the pages were for them before.
   const addonEntries = addonMenuSections(addons)
     .flatMap((section) => section.entries)
-    .filter((entry) => entry.tab !== "giver-innstillinger")
-    .filter((entry) => entry.tab !== "giver-givere" || (givingIndividual && isAdministrator(currentUser)))
-    .filter((entry) => entry.tab !== "gaveformal" || isAdministrator(currentUser))
+    .filter((entry) => entry !== GIVING_MENU_ENTRY || isAdministrator(currentUser))
     .filter((entry) => !inDemo || isTabInDemo(entry.tab))
     .filter((entry) => areaOfTab(entry.tab) === area && (!webEditor || webEditorMayOpen(entry.tab)));
-  // The givers page is for the right «Givere» alone (see tabAccess.ts). An administrator has it in the planning part,
-  // with the other gift pages. Anyone else with the right has no such part in the menu (see above), so it is shown in
-  // the menu below, with the page for the rights.
-  const givereEntry = addonMenuSections(addons)
-    .flatMap((section) => section.entries)
-    .find((entry) => entry.tab === "giver-givere");
-  const givereShown = givereEntry !== undefined && givingIndividual && !isAdministrator(currentUser) && isAddonOn(addons, "givertjeneste");
-  // The page for the rights: for everyone with a right in givertjeneste, in every part of the menu
-  const giverEntry = addonMenuSections(addons)
-    .flatMap((section) => section.entries)
-    .find((entry) => entry.tab === "giver-innstillinger");
-  const giverShown = giverEntry !== undefined && givingRight && isAddonOn(addons, "givertjeneste");
+  // The pages of givertjeneste the person sees (see utils/giving/pages.ts). «Gaver» is in the menu when there is one
+  const givingPages = givingPagesOf({
+    isAdministrator: isAdministrator(currentUser),
+    individual: givingIndividual,
+    giving: givingRight,
+  });
+  const givingShown = isAddonOn(addons, "givertjeneste") && givingPages.length > 0;
   const waitingProposals = [...usePendingProposalCounts(hasPlanner(level)).values()].reduce((sum, count) => sum + count, 0);
   const manageMembership = canManageMembershipApplications(currentUser);
   // The board counts its open tasks, and the open applications that have no task of their own
@@ -180,47 +174,30 @@ export const StudioSidebar: React.FC<StudioSidebarProps> = ({
   const { hidden } = useAdminMenu();
   const shown = (tab: string) => isInMenu(hidden, tab);
 
-  // A page of givertjeneste in the menu, looking like the other entries
-  const givingMenuButton = (entry: AddonMenuEntry) => (
-    <button
-      key={entry.tab}
-      type="button"
-      title={entry.label}
-      {...tabPrefetchHandlers(entry.tab)}
-      onClick={() => onTabChange(entry.tab)}
-      className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-bold transition-all text-left cursor-pointer ${
-        activeTab === entry.tab
-          ? "bg-indigo-600 text-white shadow-sm"
-          : "text-[var(--studio-muted)] hover:text-[var(--studio-text)] hover:bg-[var(--studio-bg)]"
-      }`}
-    >
-      <entry.icon className="w-4 h-4 text-[var(--studio-icon)]" />
-      <span className="sidebar-text">{entry.label}</span>
-    </button>
-  );
+  // One entry of the add-ons in the menu, looking like the other entries. «Gaver» is marked on any of its pages, and opens the
+  // first of them that the person sees.
+  const addonButton = (entry: AddonMenuEntry) => {
+    const target = entry === GIVING_MENU_ENTRY ? givingPages[0] ?? entry.tab : entry.tab;
+    const active = tabsOfEntry(entry).includes(activeTab);
+    return (
+      <button
+        key={entry.tab}
+        type="button"
+        title={entry.label}
+        {...tabPrefetchHandlers(target)}
+        onClick={() => onTabChange(target)}
+        className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-bold transition-all text-left cursor-pointer ${
+          active ? "bg-indigo-600 text-white shadow-sm" : "text-[var(--studio-muted)] hover:text-[var(--studio-text)] hover:bg-[var(--studio-bg)]"
+        }`}
+      >
+        <entry.icon className="w-4 h-4 text-[var(--studio-icon)]" />
+        <span className="sidebar-text">{entry.label}</span>
+      </button>
+    );
+  };
 
   // The add-ons that are on (see addons.ts), at the end of the part they belong to
-  const addonButtons = (
-    <>
-      {addonEntries.map((entry) => (
-        <button
-          key={entry.tab}
-          type="button"
-          title={entry.label}
-          {...tabPrefetchHandlers(entry.tab)}
-          onClick={() => onTabChange(entry.tab)}
-          className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-bold transition-all text-left cursor-pointer ${
-            activeTab === entry.tab
-              ? "bg-indigo-600 text-white shadow-sm"
-              : "text-[var(--studio-muted)] hover:text-[var(--studio-text)] hover:bg-[var(--studio-bg)]"
-          }`}
-        >
-          <entry.icon className="w-4 h-4 text-[var(--studio-icon)]" />
-          <span className="sidebar-text">{entry.label}</span>
-        </button>
-      ))}
-    </>
-  );
+  const addonButtons = <>{addonEntries.map(addonButton)}</>;
 
   return (
     <>
@@ -878,8 +855,7 @@ export const StudioSidebar: React.FC<StudioSidebarProps> = ({
 
           {/* In both parts */}
           <div className="space-y-1 pt-2 border-t border-[var(--studio-border)]">
-            {givereShown && givereEntry && givingMenuButton(givereEntry)}
-            {giverShown && giverEntry && givingMenuButton(giverEntry)}
+            {givingShown && !isAdministrator(currentUser) && addonButton(GIVING_MENU_ENTRY)}
             <button
               type="button"
               title="Hjelp"

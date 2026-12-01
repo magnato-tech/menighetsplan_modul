@@ -43,7 +43,7 @@ describe("Siden Moduler", () => {
     // Givertjeneste is a module with a switch of its own, not a planned name
     const giving = within(screen.getByRole("region", { name: "Givertjeneste" }));
     expect(giving.getByRole("switch", { name: "Givertjeneste" }).getAttribute("aria-checked")).toBe("false");
-    expect(card("Givertjeneste").getByText("Av: Givere, Gaveformål og Gaveinnstillinger vises ikke. Det som er lagt inn, blir stående.")).toBeTruthy();
+    expect(card("Givertjeneste").getByText("Av: Gaver vises ikke, verken Givere, Gaveformål eller Innstillinger. Det som er lagt inn, blir stående.")).toBeTruthy();
 
     for (const name of ["Analysebord", "Besøk på nettsiden"]) {
       const part = card(name);
@@ -83,6 +83,17 @@ describe("Siden Moduler", () => {
     await waitFor(() =>
       expect(showFeedback).toHaveBeenCalledWith("«Besøk på nettsiden» er slått av og tatt ut av menyen. Ingenting er slettet.")
     );
+  });
+
+  test("givertjeneste er på: kortet har én knapp, «Åpne Gaver», som åpner den første siden", () => {
+    cms.addons = { givertjeneste: true };
+    renderTab();
+
+    const giving = card("Givertjeneste");
+    const buttons = giving.getAllByRole("button").filter((button) => /^Åpne/.test(button.textContent ?? ""));
+    expect(buttons.map((button) => button.textContent?.trim())).toEqual(["Åpne Gaver"]);
+    fireEvent.click(giving.getByRole("button", { name: "Åpne Gaver" }));
+    expect(onTabChange).toHaveBeenCalledWith("giver-givere");
   });
 
   test("mens valget lagres, venter bryteren, og et valg som ikke ble lagret, gir ingen melding om at det gikk", async () => {

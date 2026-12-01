@@ -311,7 +311,7 @@ describe("Faste avtaler", () => {
     store.purposes = [PURPOSES[1]];
     renderCard("giver-anna");
     fireEvent.click(screen.getByRole("button", { name: "Ny avtale" }));
-    expect(screen.getByText("Legg inn et gaveformål først (Gaveformål, administrator).")).toBeTruthy();
+    expect(screen.getByText("Legg inn et gaveformål først (Gaver → Gaveformål, administrator).")).toBeTruthy();
     expect((screen.getByRole("button", { name: "Lagre avtalen" }) as HTMLButtonElement).disabled).toBe(true);
   });
 });

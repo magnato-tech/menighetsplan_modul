@@ -1,5 +1,6 @@
-import { ChartColumnBig, HandCoins, KeyRound, MousePointerClick, Users, type LucideIcon } from "lucide-react";
+import { ChartColumnBig, HandCoins, MousePointerClick, type LucideIcon } from "lucide-react";
 import { ADDON_IDS, isAddonOn, type AddonChoices, type AddonId } from "../../utils/addons";
+import { GIVING_PAGES } from "../../utils/giving/pages";
 import type { StudioTab } from "./studio";
 
 // How the admin knows the modules of the product: which there are, which parts of each can be
@@ -41,10 +42,25 @@ const MODULE_NAMES: Record<ProductModuleId, string> = {
 };
 
 export interface AddonMenuEntry {
+  /** The tab the entry opens. For an entry over several tabs, the first of them. */
   tab: StudioTab;
   label: string;
   icon: LucideIcon;
+  /** Every tab the entry stands for, when it is one entry over several tabs. Left out when it is just `tab`. */
+  tabs?: readonly StudioTab[];
 }
+
+/** The tabs an entry of the menu stands for. */
+export const tabsOfEntry = (entry: AddonMenuEntry): readonly StudioTab[] => entry.tabs ?? [entry.tab];
+
+// Givertjeneste has three pages, but the menu has one entry for them: «Gaver», which opens the first page the person may see
+// (see utils/giving/pages.ts). The entry is one object wherever it is listed, so the menu can tell it apart.
+export const GIVING_MENU_ENTRY: AddonMenuEntry = {
+  tab: GIVING_PAGES[0],
+  tabs: GIVING_PAGES,
+  label: "Gaver",
+  icon: HandCoins,
+};
 
 export interface StudioAddon {
   id: AddonId;
@@ -61,6 +77,12 @@ export interface StudioAddon {
   /** What it adds to the menu while it is on. */
   menu: AddonMenuEntry[];
 }
+
+/**
+ * Every tab of an add-on, also those the menu shows as one entry. The gate in front of a tab, the demo and the menu's
+ * buttons all read this list, so each tab of the add-on is known.
+ */
+export const addonTabs = (addon: StudioAddon): StudioTab[] => addon.menu.flatMap((entry) => [...tabsOfEntry(entry)]);
 
 // Keyed by id, so an add-on named in utils/addons.ts cannot be left without a description
 const DESCRIPTIONS: Record<AddonId, Omit<StudioAddon, "id">> = {
@@ -99,13 +121,9 @@ const DESCRIPTIONS: Record<AddonId, Omit<StudioAddon, "id">> = {
       "Gaveformål, skilt i ordinær drift og øremerkede gaver",
       "Tilgang som gis til én og én person, uavhengig av andre roller",
     ],
-    whenOff: "Av: Givere, Gaveformål og Gaveinnstillinger vises ikke. Det som er lagt inn, blir stående.",
+    whenOff: "Av: Gaver vises ikke, verken Givere, Gaveformål eller Innstillinger. Det som er lagt inn, blir stående.",
     icon: HandCoins,
-    menu: [
-      { tab: "giver-givere", label: "Givere", icon: Users },
-      { tab: "gaveformal", label: "Gaveformål", icon: HandCoins },
-      { tab: "giver-innstillinger", label: "Gaveinnstillinger", icon: KeyRound },
-    ],
+    menu: [GIVING_MENU_ENTRY],
   },
 };
 
@@ -132,7 +150,7 @@ export const moduleName = (id: ProductModuleId): string => MODULE_NAMES[id];
 
 /** The add-on a tab belongs to, or undefined for a tab that is always there. */
 export const addonOfTab = (tab: StudioTab): StudioAddon | undefined =>
-  STUDIO_ADDONS.find((addon) => addon.menu.some((entry) => entry.tab === tab));
+  STUDIO_ADDONS.find((addon) => addonTabs(addon).includes(tab));
 
 export interface AddonMenuSection {
   heading: string;

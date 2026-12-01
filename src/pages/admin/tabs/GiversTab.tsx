@@ -5,20 +5,22 @@ import { useGivingAccess } from "../../../hooks/useGivingAccess";
 import { studioTabUrl, type ShowFeedback } from "../studio";
 import { studioLink, studioMuted } from "../studioTheme";
 import { GiversBoard } from "./giving/givers/GiversBoard";
+import { GivingPagesHeader } from "./giving/GivingPagesHeader";
 
 interface GiversTabProps {
   showFeedback: ShowFeedback;
 }
 
 /**
- * Givere: the givers of the congregation, their fixed agreements and their card. Only someone with the right «Givere»
- * sees it (see utils/giving/access.ts). Nothing is read from the database before the right is in use.
+ * Givere, the first of the pages under «Gaver»: the givers of the congregation, their fixed agreements and their card. Only
+ * someone with the right «Givere» sees it (see utils/giving/access.ts). Nothing is read from the database before the right
+ * is in use.
  */
 export const GiversTab: React.FC<GiversTabProps> = ({ showFeedback }) => {
   const giving = useGivingAccess();
   const settingsLink = (
     <Link to={studioTabUrl("giver-innstillinger")} className={studioLink}>
-      Åpne Gaveinnstillinger
+      Åpne innstillingene
     </Link>
   );
 
@@ -45,10 +47,8 @@ export const GiversTab: React.FC<GiversTabProps> = ({ showFeedback }) => {
 
   return (
     <div className="max-w-5xl mx-auto space-y-6">
-      <div className="border-b border-[var(--studio-border)] pb-4">
-        <h2 className="text-xl sm:text-2xl font-black text-[var(--studio-text)]">Givere</h2>
-        <p className={`text-xs ${studioMuted} mt-1`}>Hvem som gir til menigheten, og de faste gavene de har sagt at de vil gi.</p>
-      </div>
+      <GivingPagesHeader current="giver-givere" />
+      <p className={`text-xs ${studioMuted}`}>Hvem som gir til menigheten, og de faste gavene de har sagt at de vil gi.</p>
 
       {DEMO && (
         <p className="text-xs font-semibold text-amber-500">Demo: alt er synlig for alle. Skriv aldri inn ekte navn eller beløp.</p>

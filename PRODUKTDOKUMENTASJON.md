@@ -104,7 +104,7 @@ Demoen er appen installert én gang til, med egen database og egen adresse, og m
 * **CMS-et står under «Administrator»**, og er nevnt først i teksten på valget: «Redigerer nettsiden (CMS), planlegger arrangementer og holder personregisteret». Det hadde sin egen vei inn 9. oktober, og den ble tatt ut samme dag: den førte til samme administrator i samme admin, bare med en annen startside.
 * **Bytte rolle.** Den som er inne, har «Bytt rolle» i stripen, som fører til de samme valgene. «Logg ut» gjør det samme.
 * **Hvem man går inn som**, følger av registeret: av dem som har rollen, den som er med i flest grupper. Innholdet i demoen kan dermed byttes uten at noe annet må endres.
-* **Det demoen er uten** *(levert 9. oktober)*. «Database og Testdata» og «Moduler» står ikke i menyen, og tilleggsmodulene vises ikke, heller ikke om en skulle være slått på i databasen. Skrives adressen til en slik fane inn, sier siden at den ikke er med i demoen. Alt som tømmer databasen, nekter i demoen, uansett hvor det kalles fra. **Unntaket er Givertjeneste** *(26. november 2026, produkteier)*: Gaveformål og Gaveinnstillinger vises for alle i demoen, med oppdiktede eksempler som nattens nullstilling legger inn på nytt.
+* **Det demoen er uten** *(levert 9. oktober)*. «Database og Testdata» og «Moduler» står ikke i menyen, og tilleggsmodulene vises ikke, heller ikke om en skulle være slått på i databasen. Skrives adressen til en slik fane inn, sier siden at den ikke er med i demoen. Alt som tømmer databasen, nekter i demoen, uansett hvor det kalles fra. **Unntaket er Givertjeneste** *(26. november 2026, produkteier)*: Gaver, med underfanene, vises for alle i demoen, med oppdiktede eksempler som nattens nullstilling legger inn på nytt.
 * **Nivåvelgeren** *(levert 8. oktober, tatt ut av stripen 14. oktober)* hadde to valg, Menighetsplattform og Menighetsplan. Produkteier tok den bort inntil videre: nivåene skiller seg foreløpig bare i deler av admin, så velgeren så ut som en knapp som ikke virket. Demoen viser hele produktet (Menighetsplan), og et nivå en besøkende valgte før, glemmes. Nivåene er fortsatt i koden og settes tilbake når trinn 3c bygges, den dagen en menighet vil ha bare nettside.
 * **Bare i demoen.** En menighets installasjon tegner aldri stripen, og spør aldri nettleseren om nivået.
 * **Forhåndsvisningen i admin** viser nettsiden uten stripe.
@@ -278,7 +278,8 @@ Et verktøy for økonomiansvarlig. Menighetsplan erstatter ikke regnskapet. Grun
 |:---|:---|
 | **Bryteren** | **Moduler → Givertjeneste**. Av til den er valgt |
 | **Gaveformål** (administrator) | Navn, og «Ordinær drift» eller «Øremerket». Typen velges én gang. Et formål slettes ikke, men tas ut av bruk |
-| **Gaveinnstillinger** | Din tilgang, hvem som har tilgang, og betalingsinformasjonen fra nettside-innstillingene |
+| **Menyen** *(1. desember)* | Ett punkt, **Gaver**, med underfanene **Givere** (den med «Givere»), **Gaveformål** (administrator) og **Innstillinger** (administrator og alle med en gavetilgang). Punktet vises bare for den som kan åpne minst én |
+| **Innstillinger** | Din tilgang, hvem som har tilgang, og betalingsinformasjonen fra nettside-innstillingene |
 | **Givere** (bare med «Givere») | Liste med søk og «Avtalt per måned». Ny giver fra personregisteret eller ekstern; samme person blir ikke giver to ganger. En giver slettes ikke, men settes til ikke aktiv |
 | **Giverkortet** | Opplysninger om giveren, og faste avtaler: ny, rett opplysninger, nytt beløp (den gamle avsluttes dagen før), pause, start igjen og avslutt. Skjermen sier alltid at avtalen ikke er bekreftet hos Vipps eller banken. En ekstern giver kan kobles til en person |
 | **Avtalt per måned** | Avtalene som gjelder i dag. Kvartal deles på 3 og år på 12 |

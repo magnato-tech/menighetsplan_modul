@@ -47,7 +47,7 @@ vi.mock("../src/hooks/useAppHooks", () => ({
 }));
 vi.mock("../src/pages/admin/WeekBell", () => ({ WeekBell: () => <span>Ukeklokke</span> }));
 vi.mock("../src/pages/admin/tabs/GivingSettingsTab", () => ({
-  GivingSettingsTab: () => <p>Gaveinnstillinger-siden</p>,
+  GivingSettingsTab: () => <p>Innstillinger-siden</p>,
 }));
 
 import { AdminStudio } from "../src/pages/admin/AdminStudio";
@@ -86,11 +86,11 @@ describe("Den som bare har en rettighet i givertjeneste", () => {
     giving.access = rightOnly;
     open("/admin");
 
-    expect(await screen.findByText("Gaveinnstillinger-siden")).toBeTruthy();
+    expect(await screen.findByText("Innstillinger-siden")).toBeTruthy();
     const menu = within(document.querySelector("aside") as HTMLElement);
-    expect(menu.getByRole("button", { name: "Gaveinnstillinger" })).toBeTruthy();
+    expect(menu.getByRole("button", { name: "Gaver" })).toBeTruthy();
     expect(menu.getByRole("button", { name: "Hjelp" })).toBeTruthy();
-    for (const gone of ["Oversikt", "Sider & Innhold", "Personer", "Database og Testdata", "Moduler", "Gaveformål"]) {
+    for (const gone of ["Oversikt", "Sider & Innhold", "Personer", "Database og Testdata", "Moduler", "Gaveformål", "Givere"]) {
       expect(menu.queryByRole("button", { name: new RegExp(gone) }), gone).toBeNull();
     }
     expect(screen.queryByText("Ukeklokke")).toBeNull();
@@ -100,8 +100,16 @@ describe("Den som bare har en rettighet i givertjeneste", () => {
     giving.access = rightOnly;
     open("/admin?tab=planlegger-personer");
 
-    expect(await screen.findByText("Gaveinnstillinger-siden")).toBeTruthy();
+    expect(await screen.findByText("Innstillinger-siden")).toBeTruthy();
     expect(screen.queryByText("Personer")).toBeNull();
+  });
+
+  test("den gamle adressen til innstillingene åpner siden, og den som bare har den, kommer dit", async () => {
+    giving.access = rightOnly;
+    open("/admin?tab=giver-innstillinger");
+
+    expect(await screen.findByText("Innstillinger-siden")).toBeTruthy();
+    expect(screen.queryByText("Ukeklokke")).toBeNull();
   });
 });
 

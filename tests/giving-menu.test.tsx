@@ -4,6 +4,7 @@ import { cleanup, fireEvent, render, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 
 // The menu of the admin for the people who have a right in givertjeneste. Everything here is made up.
+// The three pages of givertjeneste (Givere, Gaveformål and Innstillinger) are one entry in the menu, «Gaver».
 
 const { cms } = vi.hoisted(() => ({
   cms: {
@@ -48,6 +49,8 @@ interface Who {
   givingOnly?: boolean;
   webEditor?: boolean;
   membershipClerkOnly?: boolean;
+  /** The tab that is open */
+  active?: StudioTab;
 }
 
 const onTabChange = vi.fn();
@@ -66,7 +69,7 @@ const renderMenu = (who: Who) => {
       <StudioAppearanceProvider>
         <StudioSidebar
           studio={studio}
-          activeTab={"dashboard" as StudioTab}
+          activeTab={who.active ?? ("dashboard" as StudioTab)}
           onTabChange={onTabChange}
           area={who.area ?? "planlegging"}
           onAreaChange={() => {}}
@@ -84,6 +87,9 @@ const renderMenu = (who: Who) => {
   return within(container.querySelector("aside") as HTMLElement);
 };
 
+// The old entries of the three pages, which the menu no longer has
+const OLD_ENTRIES = ["Givere", "Gaveformål", "Gaveinnstillinger"];
+
 afterEach(() => {
   cleanup();
   vi.clearAllMocks();
@@ -92,159 +98,178 @@ afterEach(() => {
 });
 
 describe("Den som bare har en rettighet i givertjeneste", () => {
-  test("har bare Gaveinnstillinger og Hjelp i menyen, ingen andre faner", () => {
+  test("har bare Gaver og Hjelp i menyen, ingen andre faner", () => {
     cms.addons = { givertjeneste: true };
     const menu = renderMenu({ globalRole: "member", giving: true, givingOnly: true });
 
     const buttons = menu.getAllByRole("button").map((button) => button.textContent?.trim());
-    expect(buttons).toContain("Gaveinnstillinger");
+    expect(buttons).toContain("Gaver");
     expect(buttons).toContain("Hjelp");
-    for (const gone of ["Oversikt", "Sider & Innhold", "Planlegging", "Personer", "Database og Testdata", "Moduler", "Papirkurv", "Gaveformål"]) {
+    for (const gone of ["Oversikt", "Sider & Innhold", "Planlegging", "Personer", "Database og Testdata", "Moduler", "Papirkurv", ...OLD_ENTRIES]) {
       expect(menu.queryByRole("button", { name: new RegExp(gone) }), gone).toBeNull();
     }
     expect(menu.queryByRole("tablist")).toBeNull();
     expect(menu.queryByRole("link", { name: /Gå til Min Side/ })).toBeNull();
   });
 
-  test("Gaveinnstillinger fører til fanen", () => {
-    cms.addons = { givertjeneste: true };
-    const menu = renderMenu({ globalRole: "member", giving: true, givingOnly: true });
-
-    fireEvent.click(menu.getByRole("button", { name: "Gaveinnstillinger" }));
-    expect(onTabChange).toHaveBeenCalledWith("giver-innstillinger");
-  });
-});
-
-describe("Gaveinnstillinger i menyen", () => {
-  test("administrator med rettighet ser både Gaveformål og Gaveinnstillinger", () => {
-    cms.addons = { givertjeneste: true };
-    const menu = renderMenu({ globalRole: "admin", giving: true });
-
-    expect(menu.getByRole("button", { name: "Gaveformål" })).toBeTruthy();
-    fireEvent.click(menu.getByRole("button", { name: "Gaveinnstillinger" }));
-    expect(onTabChange).toHaveBeenCalledWith("giver-innstillinger");
-  });
-
-  test("administrator uten rettighet ser Gaveformål, men ikke Gaveinnstillinger", () => {
-    cms.addons = { givertjeneste: true };
-    const menu = renderMenu({ globalRole: "admin", giving: false });
-
-    expect(menu.getByRole("button", { name: "Gaveformål" })).toBeTruthy();
-    expect(menu.queryByRole("button", { name: "Gaveinnstillinger" })).toBeNull();
-  });
-
-  test("med rettighet, men modulen er av: ingen Gaveinnstillinger", () => {
-    cms.addons = {};
-    const menu = renderMenu({ globalRole: "admin", giving: true });
-
-    expect(menu.queryByRole("button", { name: "Gaveinnstillinger" })).toBeNull();
-    expect(menu.queryByRole("button", { name: "Gaveformål" })).toBeNull();
-  });
-
-  test("Gaveformål er bare for administrator, også med en rettighet", () => {
-    cms.addons = { givertjeneste: true };
-    const menu = renderMenu({ globalRole: "nettredaktor", giving: true, webEditor: true, area: "nettside" });
-
-    expect(menu.queryByRole("button", { name: "Gaveformål" })).toBeNull();
-    expect(menu.getByRole("button", { name: "Gaveinnstillinger" })).toBeTruthy();
-  });
-
-  test("protokollansvarlig med rettighet får Gaveinnstillinger i den lille menyen", () => {
-    cms.addons = { givertjeneste: true };
-    const menu = renderMenu({ globalRole: "member", membershipClerk: true, membershipClerkOnly: true, giving: true });
-
-    expect(menu.getByRole("button", { name: "Gaveinnstillinger" })).toBeTruthy();
-    expect(menu.queryByRole("button", { name: "Gaveformål" })).toBeNull();
-  });
-
-  test("protokollansvarlig uten rettighet får ikke Gaveinnstillinger", () => {
-    cms.addons = { givertjeneste: true };
-    const menu = renderMenu({ globalRole: "member", membershipClerk: true, membershipClerkOnly: true, giving: false });
-
-    expect(menu.queryByRole("button", { name: "Gaveinnstillinger" })).toBeNull();
-  });
-});
-
-describe("Givere i menyen", () => {
-  // The order the menu's entries are in, by their titles (each entry's title is its label)
-  const titlesOf = (menu: ReturnType<typeof renderMenu>) => menu.getAllByRole("button").map((button) => button.getAttribute("title"));
-
-  test("administrator med «Givere» ser Givere først, før Gaveformål og Gaveinnstillinger", () => {
-    cms.addons = { givertjeneste: true };
-    const menu = renderMenu({ globalRole: "admin", giving: true, individual: true });
-
-    const titles = titlesOf(menu);
-    expect(titles.indexOf("Givere")).toBeGreaterThanOrEqual(0);
-    expect(titles.indexOf("Givere")).toBeLessThan(titles.indexOf("Gaveformål"));
-    expect(titles.indexOf("Gaveformål")).toBeLessThan(titles.indexOf("Gaveinnstillinger"));
-  });
-
-  test("administrator uten «Givere» ser ikke Givere, men Gaveformål og Gaveinnstillinger som før", () => {
-    cms.addons = { givertjeneste: true };
-    const menu = renderMenu({ globalRole: "admin", giving: true, individual: false });
-
-    expect(menu.queryByRole("button", { name: "Givere" })).toBeNull();
-    expect(menu.getByRole("button", { name: "Gaveformål" })).toBeTruthy();
-    expect(menu.getByRole("button", { name: "Gaveinnstillinger" })).toBeTruthy();
-  });
-
-  test("den som bare har «Givere» og ingen annen tilgang: Givere og Gaveinnstillinger, i den rekkefølgen", () => {
+  test("Gaver åpner Givere først, når den har rettigheten «Givere»", () => {
     cms.addons = { givertjeneste: true };
     const menu = renderMenu({ globalRole: "member", giving: true, individual: true, givingOnly: true });
 
-    const titles = titlesOf(menu);
-    expect(titles.indexOf("Givere")).toBeGreaterThanOrEqual(0);
-    expect(titles.indexOf("Givere")).toBeLessThan(titles.indexOf("Gaveinnstillinger"));
-    expect(menu.queryByRole("button", { name: "Gaveformål" })).toBeNull();
-  });
-
-  test("den som bare har en annen rettighet i givertjeneste, får ikke Givere", () => {
-    cms.addons = { givertjeneste: true };
-    const menu = renderMenu({ globalRole: "member", giving: true, individual: false, givingOnly: true });
-
-    expect(menu.queryByRole("button", { name: "Givere" })).toBeNull();
-    expect(menu.getByRole("button", { name: "Gaveinnstillinger" })).toBeTruthy();
-  });
-
-  test("nettredaktør med «Givere» ser Givere under nettsiden", () => {
-    cms.addons = { givertjeneste: true };
-    const menu = renderMenu({ globalRole: "nettredaktor", giving: true, individual: true, webEditor: true, area: "nettside" });
-
-    expect(menu.getByRole("button", { name: "Givere" })).toBeTruthy();
-  });
-
-  test("protokollansvarlig med «Givere» ser Givere i den lille menyen", () => {
-    cms.addons = { givertjeneste: true };
-    const menu = renderMenu({ globalRole: "member", membershipClerk: true, membershipClerkOnly: true, giving: true, individual: true });
-
-    expect(menu.getByRole("button", { name: "Givere" })).toBeTruthy();
-  });
-
-  test("Givere fører til fanen", () => {
-    cms.addons = { givertjeneste: true };
-    const menu = renderMenu({ globalRole: "admin", giving: true, individual: true });
-
-    fireEvent.click(menu.getByRole("button", { name: "Givere" }));
+    fireEvent.click(menu.getByRole("button", { name: "Gaver" }));
     expect(onTabChange).toHaveBeenCalledWith("giver-givere");
   });
 
-  test("i demoen ser administrator med «Givere» siden også", () => {
-    installation.demo = {};
+  test("Gaver åpner Innstillinger, når den ikke har «Givere»", () => {
+    cms.addons = { givertjeneste: true };
+    const menu = renderMenu({ globalRole: "member", giving: true, individual: false, givingOnly: true });
+
+    fireEvent.click(menu.getByRole("button", { name: "Gaver" }));
+    expect(onTabChange).toHaveBeenCalledWith("giver-innstillinger");
+  });
+});
+
+describe("Gaver i menyen for administrator", () => {
+  test("administrator med «Givere» har én oppføring, Gaver, i Planlegging, og ingen av de gamle", () => {
     cms.addons = { givertjeneste: true };
     const menu = renderMenu({ globalRole: "admin", giving: true, individual: true });
 
-    expect(menu.getByRole("button", { name: "Givere" })).toBeTruthy();
+    expect(menu.getByRole("button", { name: "Gaver" })).toBeTruthy();
+    for (const old of OLD_ENTRIES) expect(menu.queryByRole("button", { name: old }), old).toBeNull();
+    // In the planning list, above the help at the bottom
+    const titles = menu.getAllByRole("button").map((button) => button.getAttribute("title"));
+    expect(titles.indexOf("Gaver")).toBeGreaterThanOrEqual(0);
+    expect(titles.indexOf("Gaver")).toBeLessThan(titles.indexOf("Hjelp"));
+  });
+
+  test("administrator uten «Givere» har også Gaver, og den åpner Gaveformål", () => {
+    cms.addons = { givertjeneste: true };
+    const menu = renderMenu({ globalRole: "admin", giving: true, individual: false });
+
+    fireEvent.click(menu.getByRole("button", { name: "Gaver" }));
+    expect(onTabChange).toHaveBeenCalledWith("gaveformal");
+  });
+
+  test("administrator uten noen rettighet har Gaver, og den åpner Gaveformål", () => {
+    cms.addons = { givertjeneste: true };
+    const menu = renderMenu({ globalRole: "admin", giving: false, individual: false });
+
+    fireEvent.click(menu.getByRole("button", { name: "Gaver" }));
+    expect(onTabChange).toHaveBeenCalledWith("gaveformal");
+  });
+
+  test("administrator med «Givere» åpner Givere når Gaver trykkes", () => {
+    cms.addons = { givertjeneste: true };
+    const menu = renderMenu({ globalRole: "admin", giving: true, individual: true });
+
+    fireEvent.click(menu.getByRole("button", { name: "Gaver" }));
+    expect(onTabChange).toHaveBeenCalledWith("giver-givere");
+  });
+
+  test("Gaver står bare i Planlegging: ikke når nettsiden vises", () => {
+    cms.addons = { givertjeneste: true };
+    const menu = renderMenu({ globalRole: "admin", giving: true, individual: true, area: "nettside" });
+
+    expect(menu.queryByRole("button", { name: "Gaver" })).toBeNull();
+  });
+
+  test("med rettighet, men modulen er av: ingen Gaver", () => {
+    cms.addons = {};
+    const menu = renderMenu({ globalRole: "admin", giving: true, individual: true });
+
+    expect(menu.queryByRole("button", { name: "Gaver" })).toBeNull();
+    for (const old of OLD_ENTRIES) expect(menu.queryByRole("button", { name: old }), old).toBeNull();
+  });
+});
+
+describe("Gaver i menyen for andre", () => {
+  test("nettredaktør med rettighet, men uten «Givere», får Gaver under nettsiden, og den åpner Innstillinger", () => {
+    cms.addons = { givertjeneste: true };
+    const menu = renderMenu({ globalRole: "nettredaktor", giving: true, webEditor: true, area: "nettside" });
+
+    expect(menu.getByRole("button", { name: "Gaver" })).toBeTruthy();
+    fireEvent.click(menu.getByRole("button", { name: "Gaver" }));
+    expect(onTabChange).toHaveBeenCalledWith("giver-innstillinger");
+  });
+
+  test("nettredaktør med «Givere» får Gaver, og den åpner Givere", () => {
+    cms.addons = { givertjeneste: true };
+    const menu = renderMenu({ globalRole: "nettredaktor", giving: true, individual: true, webEditor: true, area: "nettside" });
+
+    fireEvent.click(menu.getByRole("button", { name: "Gaver" }));
+    expect(onTabChange).toHaveBeenCalledWith("giver-givere");
+    for (const old of OLD_ENTRIES) expect(menu.queryByRole("button", { name: old }), old).toBeNull();
+  });
+
+  test("nettredaktør uten rettighet har ingen Gaver", () => {
+    cms.addons = { givertjeneste: true };
+    const menu = renderMenu({ globalRole: "nettredaktor", giving: false, webEditor: true, area: "nettside" });
+
+    expect(menu.queryByRole("button", { name: "Gaver" })).toBeNull();
+  });
+
+  test("protokollansvarlig med «Givere» får Gaver i den lille menyen, og den åpner Givere", () => {
+    cms.addons = { givertjeneste: true };
+    const menu = renderMenu({ globalRole: "member", membershipClerk: true, membershipClerkOnly: true, giving: true, individual: true });
+
+    fireEvent.click(menu.getByRole("button", { name: "Gaver" }));
+    expect(onTabChange).toHaveBeenCalledWith("giver-givere");
+  });
+
+  test("protokollansvarlig med rettighet, men uten «Givere», får Gaver, og den åpner Innstillinger", () => {
+    cms.addons = { givertjeneste: true };
+    const menu = renderMenu({ globalRole: "member", membershipClerk: true, membershipClerkOnly: true, giving: true, individual: false });
+
+    fireEvent.click(menu.getByRole("button", { name: "Gaver" }));
+    expect(onTabChange).toHaveBeenCalledWith("giver-innstillinger");
+    expect(menu.queryByRole("button", { name: "Gaveformål" })).toBeNull();
+  });
+
+  test("protokollansvarlig uten rettighet har ingen Gaver", () => {
+    cms.addons = { givertjeneste: true };
+    const menu = renderMenu({ globalRole: "member", membershipClerk: true, membershipClerkOnly: true, giving: false });
+
+    expect(menu.queryByRole("button", { name: "Gaver" })).toBeNull();
+  });
+
+  test("den som ikke har noe i givertjeneste, har ingen Gaver", () => {
+    cms.addons = { givertjeneste: true };
+    const menu = renderMenu({ globalRole: "member", giving: false, individual: false });
+
+    expect(menu.queryByRole("button", { name: "Gaver" })).toBeNull();
+  });
+
+  test("den som har rettighet, men modulen er av, har ingen Gaver", () => {
+    cms.addons = {};
+    const menu = renderMenu({ globalRole: "member", giving: true, individual: true, givingOnly: true });
+
+    expect(menu.queryByRole("button", { name: "Gaver" })).toBeNull();
+  });
+});
+
+describe("Gaver er merket på alle tre sidene", () => {
+  test.each(["giver-givere", "gaveformal", "giver-innstillinger"] as const)("Gaver er merket når %s er åpen", (active) => {
+    cms.addons = { givertjeneste: true };
+    const menu = renderMenu({ globalRole: "admin", giving: true, individual: true, active });
+
+    expect(menu.getByRole("button", { name: "Gaver" }).className).toContain("bg-indigo-600");
+  });
+
+  test("Gaver er ikke merket når en annen fane er åpen", () => {
+    cms.addons = { givertjeneste: true };
+    const menu = renderMenu({ globalRole: "admin", giving: true, individual: true, active: "dashboard" });
+
+    expect(menu.getByRole("button", { name: "Gaver" }).className).not.toContain("bg-indigo-600");
   });
 });
 
 describe("Demoen", () => {
-  test("administrator i demoen ser bare Gaveformål og Gaveinnstillinger av tilleggene", () => {
+  test("administrator med «Givere» i demoen ser Gaver, og ingen av tilleggene som demoen ikke har", () => {
     installation.demo = {};
     cms.addons = { givertjeneste: true, analysebord: true, nettsidebesok: true };
-    const menu = renderMenu({ globalRole: "admin", giving: true });
+    const menu = renderMenu({ globalRole: "admin", giving: true, individual: true });
 
-    expect(menu.getByRole("button", { name: "Gaveformål" })).toBeTruthy();
-    expect(menu.getByRole("button", { name: "Gaveinnstillinger" })).toBeTruthy();
+    expect(menu.getByRole("button", { name: "Gaver" })).toBeTruthy();
     expect(menu.queryByRole("button", { name: "Analysebord" })).toBeNull();
     expect(menu.queryByRole("button", { name: "Besøk på nettsiden" })).toBeNull();
     expect(menu.queryByRole("button", { name: "Moduler" })).toBeNull();

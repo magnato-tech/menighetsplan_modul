@@ -19,7 +19,7 @@ I appen: **Admin → Moduler → Givertjeneste**.
 
 ## 3. Legg inn gaveformål
 
-En administrator: **Admin → Planlegging → Gaveformål**.
+En administrator: **Admin → Planlegging → Gaver → Gaveformål**.
 
 ## 4. Gi den første tilgangen
 
@@ -44,13 +44,13 @@ Personen må stå i registeret med en e-postadresse som kan brukes til å logge 
 
 Legg **ikke** inn `googleId`.
 
-5. Personen logger inn i appen **med Google**, åpner **Admin → Gaveinnstillinger** og trykker **Ta i bruk tilgangen**.
+5. Personen logger inn i appen **med Google**, åpner **Admin → Gaver → Innstillinger** og trykker **Ta i bruk tilgangen**.
 
 Deretter gir den med «Tilganger» de andre tilgangene på samme side.
 
 ## 5. Kontroller at det er stengt
 
-Logg inn med en konto uten giverrettigheter (gjerne en administrator) og kontroller at menyen ikke har **Gaveinnstillinger**, og at siden ellers sier at du ikke har tilgang.
+Logg inn med en konto uten giverrettigheter (gjerne en administrator) og kontroller at **Gaver** ikke viser underfanen **Givere**, og at siden sier at du ikke har tilgang.
 
 ## Fjerne tilgang
 

@@ -10,13 +10,14 @@ import type { ShowFeedback } from "../studio";
 import { PaymentInfoSection } from "./giving/PaymentInfoSection";
 import { YourAccessSection } from "./giving/YourAccessSection";
 import { AccessListSection } from "./giving/AccessListSection";
+import { GivingPagesHeader } from "./giving/GivingPagesHeader";
 
 interface GivingSettingsTabProps {
   showFeedback: ShowFeedback;
 }
 
 /**
- * Gaveinnstillinger: who holds which right in givertjeneste, and the payment details the website shows. The rights
+ * Innstillinger, the third of the pages under «Gaver»: who holds which right in givertjeneste, and the payment details the website shows. The rights
  * are the person's own, and are given to one person at a time (see utils/giving/access.ts).
  */
 export const GivingSettingsTab: React.FC<GivingSettingsTabProps> = ({ showFeedback }) => {
@@ -37,12 +38,10 @@ export const GivingSettingsTab: React.FC<GivingSettingsTabProps> = ({ showFeedba
 
   return (
     <div className="max-w-3xl mx-auto space-y-6">
-      <div className="border-b border-[var(--studio-border)] pb-4">
-        <h2 className="text-xl sm:text-2xl font-black text-[var(--studio-text)]">Gaveinnstillinger</h2>
-        <p className="text-xs text-[var(--studio-muted)] mt-1">
-          Hvem som ser og endrer givertjenesten. Tilgang gis til én person om gangen, uavhengig av andre roller.
-        </p>
-      </div>
+      <GivingPagesHeader current="giver-innstillinger" />
+      <p className="text-xs text-[var(--studio-muted)]">
+        Hvem som ser og endrer givertjenesten. Tilgang gis til én person om gangen, uavhengig av andre roller.
+      </p>
 
       {DEMO && (
         <p className="text-xs font-semibold text-amber-500">

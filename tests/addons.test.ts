@@ -1,5 +1,15 @@
 import { describe, expect, test } from "vitest";
-import { BUILT_MODULES, PLANNED_MODULES, PRODUCT_MODULES, STUDIO_ADDONS, addonMenuSections, addonOfTab, moduleName } from "../src/pages/admin/addons";
+import {
+  BUILT_MODULES,
+  PLANNED_MODULES,
+  PRODUCT_MODULES,
+  STUDIO_ADDONS,
+  addonMenuSections,
+  addonOfTab,
+  addonTabs,
+  moduleName,
+  type StudioAddon,
+} from "../src/pages/admin/addons";
 import { STUDIO_TABS } from "../src/pages/admin/studio";
 import { ADDON_IDS, ADDONS_RECORD, countAddonsOn, isAddonOn, parseAddonChoices } from "../src/utils/addons";
 
@@ -50,14 +60,19 @@ describe("Modulene slik admin kjenner dem", () => {
     }
 
     // No tab belongs to two modules, or one of them could be turned off under the other
-    const tabs = STUDIO_ADDONS.flatMap((addon) => addon.menu.map((entry) => entry.tab));
+    const tabs = STUDIO_ADDONS.flatMap((addon) => addonTabs(addon));
     expect(new Set(tabs).size).toBe(tabs.length);
   });
 
   test("en fane vet hvilken modul den hører til, og fanene som alltid er der, hører ikke til noen", () => {
     expect(addonOfTab("analyse")?.id).toBe("analysebord");
     expect(addonOfTab("nettsidebesok")?.id).toBe("nettsidebesok");
+    // All three pages of givertjeneste belong to it, though the menu has one entry for them
     expect(addonOfTab("gaveformal")?.id).toBe("givertjeneste");
+    expect(addonOfTab("giver-givere")?.id).toBe("givertjeneste");
+    expect(addonOfTab("giver-innstillinger")?.id).toBe("givertjeneste");
+    const giving = STUDIO_ADDONS.find((addon) => addon.id === "givertjeneste") as StudioAddon;
+    expect(addonTabs(giving)).toEqual(["giver-givere", "gaveformal", "giver-innstillinger"]);
     expect(addonOfTab("dashboard")).toBeUndefined();
     expect(addonOfTab("cms-sider")).toBeUndefined();
     // The page where the modules are turned on can never be turned off
@@ -96,9 +111,8 @@ describe("Modulene slik admin kjenner dem", () => {
     expect(labels({ analysebord: true, nettsidebesok: true })).toEqual([
       ["Analyse", ["Analysebord → analyse", "Besøk på nettsiden → nettsidebesok"]],
     ]);
-    expect(labels({ givertjeneste: true })).toEqual([
-      ["Givertjeneste", ["Givere → giver-givere", "Gaveformål → gaveformal", "Gaveinnstillinger → giver-innstillinger"]],
-    ]);
+    // Givertjeneste is one entry in the menu, «Gaver», which opens the first of its pages
+    expect(labels({ givertjeneste: true })).toEqual([["Givertjeneste", ["Gaver → giver-givere"]]]);
   });
 
   test("en modul som ikke er laget, er bare et navn: ingen bryter, ingen fane og ingenting i menyen", () => {

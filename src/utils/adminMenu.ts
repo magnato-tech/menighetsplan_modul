@@ -7,7 +7,7 @@
 // field adminMenu, as { [tab]: boolean }, where false means hidden.
 //
 // Not in the list, and so never hidden: Oversikt, Moduler, Database og Testdata, Hjelp and
-// Demo-oppsett. The add-ons (Analyse, Besøk på nettsiden, Givere, Gaveformål, Gaveinnstillinger)
+// Demo-oppsett. The add-ons (Analyse, Besøk på nettsiden, Gaver)
 // are not part of this choice either: their own module switch decides them.
 
 export const HIDEABLE_MENU_TABS = [

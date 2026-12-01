@@ -14,6 +14,7 @@ import {
 } from "../../../utils/giving/purposes";
 import type { ShowFeedback } from "../studio";
 import { studioCard, studioInputFull, studioPrimaryButton, studioSecondaryButton } from "../studioTheme";
+import { GivingPagesHeader } from "./giving/GivingPagesHeader";
 
 interface GivingPurposesTabProps {
   showFeedback: ShowFeedback;
@@ -21,7 +22,7 @@ interface GivingPurposesTabProps {
 
 const USAGES: GivingPurposeUsage[] = ["drift", "oremerket"];
 
-/** The gift purposes an administrator keeps: what a gift can be given to. A purpose is never deleted. */
+/** Gaveformål, the second of the pages under «Gaver»: the gift purposes an administrator keeps. A purpose is never deleted. */
 export const GivingPurposesTab: React.FC<GivingPurposesTabProps> = ({ showFeedback }) => {
   const { currentUser } = useFirebase();
   const { purposes, problem } = useGivingPurposes();
@@ -113,12 +114,10 @@ export const GivingPurposesTab: React.FC<GivingPurposesTabProps> = ({ showFeedba
 
   return (
     <div className="max-w-3xl mx-auto space-y-6">
-      <div className="border-b border-[var(--studio-border)] pb-4">
-        <h2 className="text-xl sm:text-2xl font-black text-[var(--studio-text)]">Gaveformål</h2>
-        <p className="text-xs text-[var(--studio-muted)] mt-1">
-          Hva en gave kan gis til. Et formål slettes ikke: ta det ut av bruk når det ikke gjelder lenger.
-        </p>
-      </div>
+      <GivingPagesHeader current="gaveformal" />
+      <p className="text-xs text-[var(--studio-muted)]">
+        Hva en gave kan gis til. Et formål slettes ikke: ta det ut av bruk når det ikke gjelder lenger.
+      </p>
 
       {notice ? (
         <p role="alert" className="text-xs font-semibold text-rose-400">

@@ -51,7 +51,7 @@ export const AgreementForm: React.FC<AgreementFormProps> = ({ purposes, initial,
   return (
     <form onSubmit={submit} className="space-y-3 rounded-xl border border-[var(--studio-border)] p-3">
       {noPurposes && (
-        <p className="text-xs font-semibold text-amber-500">Legg inn et gaveformål først (Gaveformål, administrator).</p>
+        <p className="text-xs font-semibold text-amber-500">Legg inn et gaveformål først (Gaver → Gaveformål, administrator).</p>
       )}
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">

@@ -160,7 +160,7 @@ describe("Hvem som får se siden", () => {
     access.access = { ...ADMIN_WITH_GIVERE, individual: false, overview: true };
     renderTab();
     expect(screen.getByText("Du har ikke tilgang til givere. Å være administrator gir ikke tilgang.")).toBeTruthy();
-    expect(screen.getByRole("link", { name: "Åpne Gaveinnstillinger" }).getAttribute("href")).toBe("/admin?tab=giver-innstillinger");
+    expect(screen.getByRole("link", { name: "Åpne innstillingene" }).getAttribute("href")).toBe("/admin?tab=giver-innstillinger");
     expect(subscribeGivers).not.toHaveBeenCalled();
   });
 
@@ -168,7 +168,7 @@ describe("Hvem som får se siden", () => {
     useAsSigned("needs-activation");
     renderTab();
     expect(screen.getByText("Tilgangen din er ikke tatt i bruk ennå, eller du er ikke logget inn med Google.")).toBeTruthy();
-    expect(screen.getByRole("link", { name: "Åpne Gaveinnstillinger" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Åpne innstillingene" })).toBeTruthy();
     expect(subscribeGivers).not.toHaveBeenCalled();
   });
 

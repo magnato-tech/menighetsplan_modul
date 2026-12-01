@@ -724,7 +724,7 @@ const moduler: HelpArticle = {
     "Under **Min side** står delene frivillige og ledere ser: Grupper, Gruppechat, Husfellesskap, Tjeneste og bemanning, Semesterplan, Gudstjenesteplan og Kalender. Alle er på til noen slår dem av.",
     "Slå av en del med bryteren. Fanen eller knappen forsvinner fra Min side med en gang.",
     "Noen deler bygger på en annen: Gruppechat og Husfellesskap krever Grupper, og Gudstjenesteplan krever Tjeneste og bemanning. Bryteren er låst til den andre er på.",
-    "Tilleggene i admin, Analysebord, Besøk på nettsiden og Gaveformål under Givertjeneste, slås på med bryteren. Fanen dukker opp i menyen.",
+    "Tilleggene i admin, Analysebord, Besøk på nettsiden og Gaver under Givertjeneste, slås på med bryteren. Fanen dukker opp i menyen.",
     "Slå av igjen når noe ikke trengs. Ingenting slettes, og alt er der når det slås på igjen.",
     "Under **Menyen i admin** skjuler dere de punktene i menyen dere ikke bruker. Skjulte punkter kan fortsatt åpnes med adressen, og ingenting slettes.",
   ],
@@ -736,8 +736,8 @@ const moduler: HelpArticle = {
 
 const givere: HelpArticle = {
   id: "givere",
-  title: "Givere",
-  hvor: "Planlegging → Givere",
+  title: "Gaver: givere",
+  hvor: "Planlegging → Gaver → Givere",
   intro: "Alle som gir til menigheten, med de faste avtalene de har sagt seg enige i. En giver er en person fra registeret, eller en som står utenfor.",
   steg: [
     "Trykk **Ny giver**, og velg **Person i registeret** eller **Ekstern giver**. Ingen er valgt fra start.",
@@ -746,7 +746,7 @@ const givere: HelpArticle = {
     "Trykk **Nytt beløp** når beløpet endres. Den gamle avtalen avsluttes dagen før, og en ny opprettes.",
     "Trykk **Sett på pause**, **Start igjen** eller **Avslutt** på en avtale. Ingenting slettes.",
   ],
-  godt: "Avtalene er det giveren har sagt. De er ikke bekreftet hos Vipps eller banken. Å være administrator gir ikke tilgang til givere: det gis under Gaveinnstillinger, til den som skal ha det.",
+  godt: "Avtalene er det giveren har sagt. De er ikke bekreftet hos Vipps eller banken. Å være administrator gir ikke tilgang til givere: det gis under Gaver → Innstillinger, til den som skal ha det.",
   seOgsa: ["gaveformal", "gaveinnstillinger", "moduler"],
   tabs: ["giver-givere"],
   addon: "givertjeneste",
@@ -755,8 +755,8 @@ const givere: HelpArticle = {
 
 const gaveformal: HelpArticle = {
   id: "gaveformal",
-  title: "Gaveformål",
-  hvor: "Planlegging → Gaveformål",
+  title: "Gaver: gaveformål",
+  hvor: "Planlegging → Gaver → Gaveformål",
   intro: "Hva en gave kan gis til, med ordinær drift og øremerkede gaver holdt fra hverandre.",
   steg: [
     "Skriv navnet under **Navn**, og velg **Ordinær drift** eller **Øremerket**. Ingen er valgt fra start.",
@@ -764,7 +764,7 @@ const gaveformal: HelpArticle = {
     "Trykk **Endre navn** for å rette navnet, og **Lagre** når det er riktig.",
     "Trykk **Ta ut av bruk** når et formål ikke gjelder lenger, og **Ta i bruk igjen** for å sette det i bruk på nytt.",
   ],
-  godt: "Gaveformål vises når Givertjeneste er slått på under Moduler. Å være administrator gir ikke tilgang til givere og gaver: det gis for seg.",
+  godt: "Gaver → Gaveformål vises når Givertjeneste er slått på under Moduler. Å være administrator gir ikke tilgang til givere og gaver: det gis for seg.",
   seOgsa: ["moduler"],
   tabs: ["gaveformal"],
   addon: "givertjeneste",
@@ -773,8 +773,8 @@ const gaveformal: HelpArticle = {
 
 const gaveinnstillinger: HelpArticle = {
   id: "gaveinnstillinger",
-  title: "Gaveinnstillinger",
-  hvor: "Planlegging → Gaveinnstillinger",
+  title: "Gaver: innstillinger",
+  hvor: "Planlegging → Gaver → Innstillinger",
   intro: "Hvem som har tilgang til givertjenesten, og hva den enkelte kan se og gjøre.",
   steg: [
     "Den første tilgangen gis av den som eier løsningen. Den som har **Tilganger**, gir tilgang til andre under **Hvem har tilgang**.",

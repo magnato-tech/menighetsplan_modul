@@ -1,5 +1,5 @@
 import { DEMO_ADDON_IDS } from "../../utils/addons";
-import { STUDIO_ADDONS } from "./addons";
+import { STUDIO_ADDONS, addonTabs } from "./addons";
 import type { StudioTab } from "./studio";
 
 // Which tabs of the admin the demo is without. The demo is one database shared by everyone who
@@ -10,9 +10,7 @@ import type { StudioTab } from "./studio";
 export const NOT_IN_DEMO: readonly StudioTab[] = [
   "database-admin",
   "moduler",
-  ...STUDIO_ADDONS.filter((addon) => !DEMO_ADDON_IDS.includes(addon.id)).flatMap((addon) =>
-    addon.menu.map((entry) => entry.tab)
-  ),
+  ...STUDIO_ADDONS.filter((addon) => !DEMO_ADDON_IDS.includes(addon.id)).flatMap((addon) => addonTabs(addon)),
 ];
 
 export const isTabInDemo = (tab: StudioTab): boolean => !NOT_IN_DEMO.includes(tab);

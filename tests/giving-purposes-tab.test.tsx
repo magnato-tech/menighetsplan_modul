@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { MemoryRouter } from "react-router-dom";
 import type { GivingPurpose } from "../src/utils/giving/purposes";
 import { isTabInDemo } from "../src/pages/admin/demoTabs";
 import { webEditorMayOpen } from "../src/pages/admin/webEditor";
@@ -34,9 +35,18 @@ vi.mock("../src/services/writeErrors", () => ({ reportWriteError: vi.fn() }));
 vi.mock("../src/context/FirebaseDataContext", () => ({
   useFirebase: () => ({ currentUser: { id: "kari", name: "Kari Nordmann", globalRole: "admin" } }),
 }));
+// The heading and the sub-tabs of «Gaver» read the rights of the person: an administrator without any right here
+vi.mock("../src/hooks/useGivingAccess", () => ({
+  useGivingAccess: () => ({ loading: false, access: null, state: "none", reload: () => undefined }),
+}));
 
 const showFeedback = vi.fn();
-const renderTab = () => render(<GivingPurposesTab showFeedback={showFeedback} />);
+const renderTab = () =>
+  render(
+    <MemoryRouter>
+      <GivingPurposesTab showFeedback={showFeedback} />
+    </MemoryRouter>
+  );
 
 const purpose = (id: string, name: string, usage: GivingPurpose["usage"], active = true): GivingPurpose => ({
   id,
