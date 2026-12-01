@@ -1978,8 +1978,8 @@ Planen står i `docs/menighetsplan-givertjeneste-mvp-v1.md`. Hver leveranse plan
 
 | Leveranse | Hva | Status |
 |:---:|:---|:---|
-| 1 | **Grunnmur og tilgang:** bryter under Moduler, gaveformål, tilgang per person, databaseregler for givere, avtaler og gaver, regeltester på GitHub | **Bygget 26. november**, ikke sluppet til Lillesand |
-| 2a | Givere, giverkort og faste avtaler | **Bygget 26. november**, ikke sluppet til Lillesand |
+| 1 | **Grunnmur og tilgang:** bryter under Moduler, gaveformål, tilgang per person, databaseregler for givere, avtaler og gaver, regeltester på GitHub | **Bygget 26. november**, sluppet til Lillesand 1. desember (av til modulen slås på) |
+| 2a | Givere, giverkort og faste avtaler | **Bygget 26. november**, sluppet til Lillesand 1. desember (av til modulen slås på) |
 | 2b | Manuell gaveregistrering, innbetalinger, retting og historikk | |
 | 3 | Innbetalinger: CSV-import og -eksport | |
 | 4 | Oversikt og gavebudsjett | |
@@ -2093,6 +2093,8 @@ git push origin origin/main:stabil
 **Sluppet til Lillesand 30. november 2026, enklere arbeidsvisning for gruppeledere** (produkteier: «slipp endringen til Lmk.menighetsplan.no»): bare denne endringen er lagt på `stabil`. Givertjenesten og valget av menypunkter i admin ligger på `main` og er ikke sluppet. Databasereglene er ikke endret.
 
 **Sluppet til Lillesand 30. november 2026, Aktivitet og navneliste i Innlogging** (`stabil` = `054a9d6`, `main` `a956633`; produkteier prøvde på localhost og ba om slipp): bare denne endringen er lagt på `stabil`. Givertjenesten og valget av menypunkter er ikke med, så «Aktivitet» kan ikke skjules fra menyen hos menigheten. Databasereglene er ikke endret. Typesjekk, tester og bygg var grønne på `stabil`, og begge adressene serverte de nye skriptene etterpå. Ikke sett innlogget hos Lillesand, og «sist brukt» er ennå ikke kontrollert mot ekte data.
+
+**Sluppet til Lillesand 1. desember 2026, resten av `main`** (`stabil` = `8166c4c`, `main` `1fd6ee9` slått sammen inn; produkteier: «slipp til lmk», og på spørsmål «Alt, også Gaver»): givertjenesten (leveranse 1 og 2a) og valget av menypunkter i admin. Givertjenesten er av til en administrator slår den på under Moduler. Databasereglene har nye blokker for givertjenesten. De er ikke publisert hos Lillesand, og trengs først når modulen skal tas i bruk (`docs/givertjeneste-oppsett.md`). Personvernsjekklisten i planens kapittel 3.5 er ikke fylt ut.
 
 **Sluppet til Lillesand 24. november 2026** (etter beskjed fra produkteier, som prøvde endringene på localhost først): bare siste status per person og oppgave (forfall vises ikke flere ganger), Gudstjenester-fanen med ˅ og knappene Kjøreplan og Planlegg, tilbakeknappen fra kjøreplanen, tre vertikale prikker for «mer», og infoskjermen trinn 1 (`/skjerm`). Databasereglene er ikke endret.
 
@@ -2426,7 +2428,7 @@ Bestilt av produkteier: se hva som skjer i løsningen, om gruppelederne har vær
 * **I demoen** er tidspunktene for innlogging og for oppgavene funnet på (`exampleAccounts`, `exampleStamps`), og siden sier det.
 * **Neste trinn, ikke bestilt:** en logg over hvem som gjør hva. Krever nye regler og avklaring om personvern.
 
-### Aktivitet per dag i Oversikt *(bygget 30. november 2026, ikke sluppet)*
+### Aktivitet per dag i Oversikt *(bygget 30. november 2026, sluppet 1. desember)*
 
 Bestilt av produkteier: se hvor stor aktivitet det er i løsningen, dag for dag.
 
