@@ -1,10 +1,9 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useMemo } from "react";
 import { isServiceGroup } from "../utils/personDirectory";
 import type { ExtraEmail, Person } from "../types";
 import { useFirebase } from "../context/FirebaseDataContext";
 import { extraEmailsOf } from "../utils/personEmails";
 import { groupsToJoin } from "../utils/groupChoice";
-import { personTaskOverview } from "../utils/personTasks";
 import { personDeletion } from "../utils/personDeletion";
 import { deletePersonWithTraces } from "../services/personDeletion";
 import { reportWriteError } from "../services/writeErrors";
@@ -148,8 +147,11 @@ export const AdminPersonDetailPage: React.FC = () => {
     }
   };
 
-  // What the person has taken on, by role: on the events that come, and on those held lately
-  const taskOverview = personTaskOverview(person?.id ?? "", { assignments: allAssignments, tasks: allTasks, gatherings: allGatherings, roles: volunteerRoles });
+  // What the person has taken on, by role: the section works out the period the reader picks
+  const taskData = useMemo(
+    () => ({ assignments: allAssignments, tasks: allTasks, gatherings: allGatherings, roles: volunteerRoles }),
+    [allAssignments, allTasks, allGatherings, volunteerRoles]
+  );
 
   const [groupToJoin, setGroupToJoin] = useState("");
   const joinChoices = person ? groupsToJoin(allGroups, allGatherings, person.id) : [];
@@ -452,7 +454,7 @@ export const AdminPersonDetailPage: React.FC = () => {
                   handleRemoveUnavailablePeriod={handleRemoveUnavailablePeriod}
                   justSaved={justSaved}
                 />
-                <PersonTasksSection taskOverview={taskOverview} />
+                <PersonTasksSection personId={person.id} data={taskData} />
               </>
             )}
 

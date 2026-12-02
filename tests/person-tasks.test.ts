@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import type { Assignment, Gathering, Task } from "../src/types";
-import { personTaskOverview } from "../src/utils/personTasks";
+import { periodWords, personTaskOverview, personTaskPeriods } from "../src/utils/personTasks";
 
 // What one person has taken on, by role. Only a yes counts.
 
@@ -60,5 +60,32 @@ describe("Oppgavene til én person", () => {
     expect(overview().coming.find((row) => row.taskId === "t-b-kaffe")?.role).toBe("Kirkekaffe");
     expect(overview("p2")).toMatchObject({ comingCount: 1, heldCount: 0, askedCount: 0 });
     expect(overview("ingen")).toMatchObject({ coming: [], held: [], byRole: [] });
+  });
+
+  test("et helt år tar med det som er holdt tidligere samme år, og det som kommer", () => {
+    const year = personTaskOverview("p1", { assignments, tasks, gatherings, roles }, now, { kind: "year", year: 2026 });
+    expect(year.held.map((row) => row.taskId)).toEqual(["t-holdt", "t-gammel"]);
+    expect(year.byRole).toEqual([
+      { role: "Møteleder", coming: 2, held: 2 },
+      { role: "Taler", coming: 1, held: 0 },
+    ]);
+    expect(year).toMatchObject({ comingCount: 3, heldCount: 2, askedCount: 1 });
+  });
+
+  test("et år som er over, har ingenting som kommer, og et år uten oppgaver er tomt", () => {
+    expect(personTaskOverview("p1", { assignments, tasks, gatherings, roles }, now, { kind: "year", year: 2025 })).toMatchObject({
+      coming: [],
+      held: [],
+      byRole: [],
+    });
+    const nextYear = personTaskOverview("p1", { assignments, tasks, gatherings, roles }, now, { kind: "year", year: 2027 });
+    expect(nextYear.coming).toEqual([]);
+  });
+
+  test("valgene er siste tre måneder, i år og i fjor, og ordene følger valget", () => {
+    const choices = personTaskPeriods(now);
+    expect(choices.map((choice) => choice.label)).toEqual(["Siste 3 måneder", "2026", "2025"]);
+    expect(periodWords(choices[0].period)).toBe("siste 3 måneder");
+    expect(periodWords(choices[1].period)).toBe("i 2026");
   });
 });
