@@ -47,3 +47,12 @@ export function resolveTaskInstruction(
 export function volunteerRoleById(roles: VolunteerRole[]): Map<string, VolunteerRole> {
   return roleMap(roles);
 }
+
+/**
+ * Whether a name begins with what has been typed in the list of people for a role. «a» gives Anne and
+ * Aksel, not Maria. Case and surrounding spaces do not count; nothing typed gives all.
+ */
+export function nameStartsWith(name: string, typed: string): boolean {
+  const q = typed.trim().toLocaleLowerCase("nb");
+  return !q || name.trim().toLocaleLowerCase("nb").startsWith(q);
+}

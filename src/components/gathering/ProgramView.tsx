@@ -30,6 +30,8 @@ interface ProgramViewProps {
   permissions: ProgramPermissions;
   /** Saves the whole programme. `what` is a short Norwegian note of the change, for the undo message. */
   onChangeProgram: (items: ProgramItem[], what: string) => void;
+  /** Opens the list of people for a post's task, from a press on the post. Missing when the reader may not staff. */
+  onQuickAssign?: (taskId: string) => void;
   /** A row the view was opened for, to scroll to. */
   focusRowId?: string | null;
   emptyHint: string;
@@ -47,6 +49,7 @@ export const ProgramView: React.FC<ProgramViewProps> = ({
   canAdminister,
   permissions,
   onChangeProgram,
+  onQuickAssign,
   focusRowId,
   emptyHint,
 }) => {
@@ -128,6 +131,7 @@ export const ProgramView: React.FC<ProgramViewProps> = ({
             reorder={movable && index !== null ? handlePropsFor(index) : undefined}
             durationMinutes={index !== null ? durations[index] : undefined}
             onEdit={permissions.edit && index !== null ? () => setEditingIndex(index) : undefined}
+            onQuickAssign={onQuickAssign && row.task ? () => onQuickAssign(row.task!.id) : undefined}
             isDragging={movable && dragFrom === index}
             isDragOver={movable && dragOver === index && dragFrom !== index}
           />
