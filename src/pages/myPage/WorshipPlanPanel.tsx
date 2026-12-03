@@ -3,13 +3,78 @@ import { useNavigate } from "react-router-dom";
 import { Calendar, ChevronDown } from "lucide-react";
 import { useFirebase } from "../../context/FirebaseDataContext";
 import { formatNorwegianDateTime } from "../../utils/dates";
-import { upcomingWorshipServices, worshipPlanRows, worshipServiceActions } from "../../utils/worshipPlan";
+import { upcomingWorshipServices, worshipPlanRows, worshipServiceActions, type WorshipPlanRow } from "../../utils/worshipPlan";
 import { MIN_SIDE_CARD_GRID } from "../../utils/minSideFrame";
 
 // The next worship services, and who has said yes to what. Everyone in the register sees the same,
 // as on the run sheet. A card folds out with its arrow; the nearest service starts open.
 
 const SERVICES_SHOWN = 6;
+
+// The headings the roles stand under, in this order, and the roles of each in the order they are shown.
+// A role that is in none of the lists stands under «Annet».
+const ROLE_GROUPS: Record<string, readonly string[]> = {
+  Program: ["Møteleder", "Taler", "Lovsang", "Barnekirke", "Forbønn"],
+  Teknikk: ["Lyd", "Rigging", "Bilde"],
+  Praktisk: ["Møtevert", "Kjøkken", "Pynting", "Baking"],
+};
+const OTHER_GROUP = "Annet";
+
+const roleKey = (role: string) => role.trim().toLocaleLowerCase("nb");
+
+/** The rows under their headings. A heading without rows is left out. */
+function groupRows(rows: readonly WorshipPlanRow[]) {
+  const listed = new Set(Object.values(ROLE_GROUPS).flat().map(roleKey));
+  const groups = Object.entries(ROLE_GROUPS).map(([title, roles]) => ({
+    title,
+    rows: roles.flatMap((role) => rows.filter((row) => roleKey(row.role) === roleKey(role))),
+  }));
+  groups.push({ title: OTHER_GROUP, rows: rows.filter((row) => !listed.has(roleKey(row.role))) });
+  return groups.filter((group) => group.rows.length > 0);
+}
+
+const RoleTable: React.FC<{ rows: readonly WorshipPlanRow[]; caption: string }> = ({ rows, caption }) => (
+  <table className="w-full border-separate border-spacing-0 text-sm">
+    <caption className="sr-only">{caption}</caption>
+    {groupRows(rows).map((group) => (
+      <tbody key={group.title}>
+        <tr>
+          <th scope="rowgroup" colSpan={2} className="px-2 pt-2.5 pb-0.5 text-left text-xs font-normal text-slate-500">
+            {group.title}
+          </th>
+        </tr>
+        {group.rows.map((row, index) => {
+          const line = index < group.rows.length - 1 ? "border-b border-slate-100" : "";
+          const cell = `py-1.5 align-top ${line} ${row.isMine ? "bg-emerald-50 text-emerald-900" : ""}`;
+          return (
+            <tr key={row.taskId}>
+              <th
+                scope="row"
+                className={`w-px whitespace-nowrap rounded-l-lg pl-2 pr-3 text-left font-normal ${cell} ${row.isMine ? "" : "text-slate-500"}`}
+              >
+                {row.role}
+              </th>
+              <td className={`rounded-r-lg pr-2 text-right [overflow-wrap:anywhere] ${cell} ${row.isMine ? "" : "text-slate-900"}`}>
+                {row.people.length === 0 ? (
+                  <span className="text-amber-700">Ledig</span>
+                ) : (
+                  row.people.map((person) => (
+                    <div key={person.personId}>
+                      <span>{person.name}</span>
+                      {person.isMe && (
+                        <span className="ml-1.5 inline-block text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">Du</span>
+                      )}
+                    </div>
+                  ))
+                )}
+              </td>
+            </tr>
+          );
+        })}
+      </tbody>
+    ))}
+  </table>
+);
 
 const ACTION_BUTTON =
   "inline-flex items-center px-3 py-1.5 rounded-xl text-xs font-bold text-slate-700 bg-white border border-slate-200 hover:bg-slate-50 transition-colors cursor-pointer";
@@ -104,27 +169,8 @@ export const WorshipPlanPanel: React.FC = () => {
             {isOpen && (
               <div id={panelId} className="px-3.5 pb-3.5 space-y-2.5">
                 {rows.length > 0 && (
-                  <div className="space-y-1.5 border-t border-slate-100 pt-2.5">
-                    {rows.map((row) => (
-                      <div key={row.taskId} className="flex items-start gap-2 text-xs lg:text-sm">
-                        <span className={`min-w-0 flex-1 ${row.isMine ? "font-bold text-slate-900" : "text-slate-700"}`}>
-                          <span>{row.role}</span>
-                          {/* Nobody has said yes: one dash, not a separator and a dash */}
-                          <span className="text-slate-400">{row.people.length === 0 ? " –" : " — "}</span>
-                          {row.people.length === 0 ? null : (
-                            row.people.map((person, index) => (
-                              <span key={person.personId}>
-                                {index > 0 && ", "}
-                                <span className={person.isMe ? "font-bold text-slate-900" : ""}>{person.name}</span>
-                              </span>
-                            ))
-                          )}
-                        </span>
-                        {row.isMine && (
-                          <span className="shrink-0 text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">Du</span>
-                        )}
-                      </div>
-                    ))}
+                  <div className="border-t border-slate-100">
+                    <RoleTable rows={rows} caption={`Roller, ${service.title} ${formatNorwegianDateTime(service.startsAt)}`} />
                   </div>
                 )}
 
