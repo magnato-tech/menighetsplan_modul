@@ -1,11 +1,19 @@
+import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { CheckSquare } from "lucide-react";
+import type { Assignment, Gathering, Task, VolunteerRole } from "../../../types";
 import { formatNorwegianDateTime } from "../../../utils/dates";
-import type { PersonTaskOverview, PersonTaskRow } from "../../../utils/personTasks";
+import { periodWords, personTaskOverview, personTaskPeriods, type PersonTaskRow } from "../../../utils/personTasks";
 import { studioDetailRow, studioDetailSection } from "../studioDetailTheme";
 
 interface PersonTasksSectionProps {
-  taskOverview: PersonTaskOverview;
+  personId: string;
+  data: {
+    assignments: readonly Assignment[];
+    tasks: readonly Task[];
+    gatherings: readonly Gathering[];
+    roles: readonly Pick<VolunteerRole, "id" | "name">[];
+  };
 }
 
 const taskLine = (row: PersonTaskRow) => (
@@ -26,8 +34,14 @@ const taskLine = (row: PersonTaskRow) => (
   </div>
 );
 
-// What the person has taken on: the events that come, and those held lately
-export function PersonTasksSection({ taskOverview }: PersonTasksSectionProps) {
+// What the person has taken on: the events that come, and those held in the period chosen
+export function PersonTasksSection({ personId, data }: PersonTasksSectionProps) {
+  const choices = useMemo(() => personTaskPeriods(), []);
+  const [periodKey, setPeriodKey] = useState(choices[0].key);
+  const period = (choices.find((choice) => choice.key === periodKey) ?? choices[0]).period;
+  const taskOverview = useMemo(() => personTaskOverview(personId, data, Date.now(), period), [personId, data, period]);
+  const words = periodWords(period);
+
   return (
     <section id="person-tasks-section" className={studioDetailSection}>
       <div className="flex items-center justify-between border-b border-[var(--studio-border)] pb-2">
@@ -36,9 +50,27 @@ export function PersonTasksSection({ taskOverview }: PersonTasksSectionProps) {
           Oppgaver
         </span>
         <span className="text-[11px] text-[var(--studio-muted)] font-medium">
-          {taskOverview.comingCount} framover · {taskOverview.heldCount} holdt siste 3 måneder
+          {taskOverview.comingCount} framover · {taskOverview.heldCount} holdt {words}
           {taskOverview.askedCount > 0 ? ` · ${taskOverview.askedCount} spurt, ikke svart` : ""}
         </span>
+      </div>
+
+      <div role="group" aria-label="Periode" className="flex flex-wrap items-center gap-1.5">
+        {choices.map((choice) => (
+          <button
+            key={choice.key}
+            type="button"
+            aria-pressed={choice.key === periodKey}
+            onClick={() => setPeriodKey(choice.key)}
+            className={`px-2.5 py-1 rounded-lg border text-[11px] font-bold cursor-pointer ${
+              choice.key === periodKey
+                ? "bg-[var(--studio-accent-bg)] border-[var(--studio-accent-border)] text-[var(--studio-accent-text)]"
+                : "border-[var(--studio-border)] text-[var(--studio-muted)] hover:text-[var(--studio-text)]"
+            }`}
+          >
+            {choice.label}
+          </button>
+        ))}
       </div>
 
       {taskOverview.byRole.length > 0 && (
@@ -48,7 +80,7 @@ export function PersonTasksSection({ taskOverview }: PersonTasksSectionProps) {
             <tr className="text-left text-[11px] text-[var(--studio-muted)]">
               <th className="py-1 pr-3 font-bold">Rolle</th>
               <th className="py-1 pr-3 font-bold text-right">Kommer</th>
-              <th className="py-1 font-bold text-right">Holdt siste 3 mnd.</th>
+              <th className="py-1 font-bold text-right">Holdt {words}</th>
             </tr>
           </thead>
           <tbody>
@@ -64,7 +96,7 @@ export function PersonTasksSection({ taskOverview }: PersonTasksSectionProps) {
       )}
 
       {taskOverview.coming.length === 0 && taskOverview.held.length === 0 ? (
-        <p className="text-xs text-[var(--studio-muted)] italic py-1">Personen har ingen oppgaver framover, og hadde ingen de siste 3 månedene.</p>
+        <p className="text-xs text-[var(--studio-muted)] italic py-1">{period.kind === "year" ? `Personen har ingen oppgaver ${words}.` : "Personen har ingen oppgaver framover, og hadde ingen de siste 3 månedene."}</p>
       ) : (
         <>
           {taskOverview.coming.length > 0 && (
@@ -74,7 +106,7 @@ export function PersonTasksSection({ taskOverview }: PersonTasksSectionProps) {
           )}
           {taskOverview.held.length > 0 && (
             <details className="pt-1">
-              <summary className="text-xs font-bold text-[var(--studio-text)] cursor-pointer">Holdt siste 3 måneder ({taskOverview.held.length})</summary>
+              <summary className="text-xs font-bold text-[var(--studio-text)] cursor-pointer">Holdt {words} ({taskOverview.held.length})</summary>
               <div className="space-y-1.5 pt-2">{taskOverview.held.map(taskLine)}</div>
             </details>
           )}

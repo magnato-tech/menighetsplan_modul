@@ -1,8 +1,8 @@
 import React, { useMemo, useState } from "react";
-import { X, Search, UserPlus, Send, AlertTriangle } from "lucide-react";
+import { X, Search, UserPlus, Send, AlertTriangle, ArrowLeftRight } from "lucide-react";
 import type { Person } from "../../types";
 import { GatheringDetail } from "./gatheringDetail";
-import { suggestedLeaderIds } from "../../utils/roleStaffing";
+import { nameStartsWith, suggestedLeaderIds } from "../../utils/roleStaffing";
 import { holdsSlot } from "../../utils/staffing";
 import type { AssignMode } from "./StaffingRosterRowCard";
 
@@ -24,6 +24,8 @@ interface Candidate {
   /** Already on another role at the same gathering. */
   otherRole?: string;
   suggested: boolean;
+  /** Not on the role's team: steps in for the day. Only said when the role has a team. */
+  substitute: boolean;
 }
 
 /**
@@ -58,15 +60,16 @@ export const AssignPersonDialog: React.FC<AssignPersonDialogProps> = ({
     }
     const teamPeople = taskGroup ? membersOf(taskGroup) : canAdminister ? [] : groupMembers;
     const teamIds = new Set(teamPeople.map((p) => p.id));
-    const q = query.trim().toLowerCase();
-    const matches = (p: Person) => !q || p.name.toLowerCase().includes(q) || Boolean(p.email?.toLowerCase().includes(q));
-    const toCandidate = (person: Person): Candidate => {
+    // The names that begin with what is typed: one letter gives the people whose name starts with it
+    const matches = (p: Person) => nameStartsWith(p.name, query);
+    const toCandidate = (person: Person, substitute = false): Candidate => {
       const period = day ? person.unavailablePeriods?.find((p) => day >= p.from && day <= p.to) : undefined;
       return {
         person,
         away: period ? period.reason || "Borte" : undefined,
         otherRole: otherRoles.get(person.id),
         suggested: leaderIds.has(person.id),
+        substitute,
       };
     };
     // Available first, then those on another role, then those away; suggested leaders first within each
@@ -76,10 +79,12 @@ export const AssignPersonDialog: React.FC<AssignPersonDialogProps> = ({
         (a, b) =>
           rank(a) - rank(b) || Number(b.suggested) - Number(a.suggested) || a.person.name.localeCompare(b.person.name, "nb")
       );
-    const pick = (list: Person[]) => sort(list.filter((p) => !onThisTask.has(p.id) && matches(p)).map(toCandidate));
+    const pick = (list: Person[], substitute = false) =>
+      sort(list.filter((p) => !onThisTask.has(p.id) && matches(p)).map((p) => toCandidate(p, substitute)));
     return {
       team: pick(teamPeople),
-      others: canAdminister ? pick(allPersons.filter((p) => !teamIds.has(p.id))) : [],
+      // Someone from outside the team is a substitute for the day, when the role has a team to be outside of
+      others: canAdminister ? pick(allPersons.filter((p) => !teamIds.has(p.id)), Boolean(taskGroup)) : [],
     };
   }, [activeTask, taskGroup, gathering, tasksWithDetails, taskId, membersOf, canAdminister, groupMembers, allPersons, query]);
 
@@ -94,7 +99,7 @@ export const AssignPersonDialog: React.FC<AssignPersonDialogProps> = ({
   };
 
   const renderList = (list: Candidate[]) =>
-    list.map(({ person, away, otherRole, suggested }) => (
+    list.map(({ person, away, otherRole, suggested, substitute }) => (
       <li key={person.id}>
         <button
           type="button"
@@ -107,6 +112,16 @@ export const AssignPersonDialog: React.FC<AssignPersonDialogProps> = ({
             <span className="block text-sm font-bold text-slate-900 truncate">
               {person.name}
               {suggested && <span className="ml-1.5 text-[10px] font-bold text-indigo-700 bg-indigo-50 px-1.5 py-0.5 rounded">Leder</span>}
+              {substitute && (
+                <span
+                  title="Vikar i dag"
+                  aria-label="Vikar i dag"
+                  role="img"
+                  className="ml-1.5 inline-flex items-center justify-center w-5 h-5 text-amber-800 bg-amber-50 border border-amber-200 rounded-full align-middle"
+                >
+                  <ArrowLeftRight className="w-3 h-3" aria-hidden />
+                </span>
+              )}
             </span>
             {(away || otherRole) && (
               <span className={`flex items-center gap-1 text-[11px] font-semibold ${away ? "text-amber-800" : "text-slate-500"}`}>
@@ -160,9 +175,10 @@ export const AssignPersonDialog: React.FC<AssignPersonDialogProps> = ({
           <Search className="w-4 h-4 text-slate-400 absolute left-3 top-3" aria-hidden />
           <input
             type="search"
+            autoFocus
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Søk etter navn"
+            placeholder="Skriv første bokstav"
             aria-label="Søk etter navn"
             className="w-full pl-9 pr-3 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500"
           />

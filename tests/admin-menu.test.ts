@@ -19,6 +19,7 @@ const NEVER_HIDDEN = [
   "gaveformal",
   "giver-givere",
   "giver-innstillinger",
+  "utleie",
   "planlegger-semesterplan",
 ];
 

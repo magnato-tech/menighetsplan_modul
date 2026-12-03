@@ -19,6 +19,8 @@ interface ProgramRowCardProps {
   durationMinutes?: number;
   /** Opens the post for changing. Missing when the reader may not change posts. */
   onEdit?: () => void;
+  /** Opens the list of people to put on the post's task. Missing when the reader may not staff. */
+  onQuickAssign?: () => void;
   isDragging?: boolean;
   isDragOver?: boolean;
 }
@@ -34,9 +36,11 @@ export const ProgramRowCard: React.FC<ProgramRowCardProps> = ({
   reorder,
   durationMinutes,
   onEdit,
+  onQuickAssign,
   isDragging = false,
   isDragOver = false,
 }) => {
+  const quick = row.task && onQuickAssign ? onQuickAssign : undefined;
   const people = row.assignedPersons
     .filter((p) => (staffing === "full" ? holdsSlot(p.assignment) : p.response === "confirmed"))
     .sort((a, b) => Number(a.response !== "confirmed") - Number(b.response !== "confirmed"));
@@ -46,9 +50,25 @@ export const ProgramRowCard: React.FC<ProgramRowCardProps> = ({
     <div
       id={`schedule-row-${row.id}`}
       {...(index !== null ? { [REORDER_ROW_ATTR]: index } : {})}
+      {...(quick
+        ? {
+            onClick: quick,
+            // Only a key pressed on the card itself, not on the buttons inside it
+            onKeyDown: (e: React.KeyboardEvent<HTMLDivElement>) => {
+              if (e.target === e.currentTarget && (e.key === "Enter" || e.key === " ")) {
+                e.preventDefault();
+                quick();
+              }
+            },
+            tabIndex: 0,
+            title: "Sett opp en person",
+          }
+        : {})}
       className={`p-3 bg-white rounded-2xl border border-slate-200/80 flex items-start gap-2.5 break-inside-avoid transition-all ${
-        isDragging ? "opacity-50" : ""
-      } ${isDragOver ? "border-indigo-400 ring-1 ring-indigo-200" : ""} print:rounded-none print:border-x-0 print:border-t-0 print:p-1.5`}
+        quick ? "cursor-pointer hover:bg-slate-50 hover:border-indigo-200" : ""
+      } ${isDragging ? "opacity-50" : ""} ${
+        isDragOver ? "border-indigo-400 ring-1 ring-indigo-200" : ""
+      } print:rounded-none print:border-x-0 print:border-t-0 print:p-1.5`}
     >
       {reorder && (
         <button
@@ -56,6 +76,7 @@ export const ProgramRowCard: React.FC<ProgramRowCardProps> = ({
           aria-label={`Flytt programposten ${row.title}`}
           aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown"
           {...reorder}
+          onClick={(e) => e.stopPropagation()}
           className="p-1 -ml-1 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 cursor-grab active:cursor-grabbing touch-none select-none shrink-0 print:hidden"
         >
           <GripVertical className="w-4 h-4" aria-hidden />
@@ -117,7 +138,10 @@ export const ProgramRowCard: React.FC<ProgramRowCardProps> = ({
       {onEdit && (
         <button
           type="button"
-          onClick={onEdit}
+          onClick={(e) => {
+            e.stopPropagation();
+            onEdit();
+          }}
           aria-label="Endre posten"
           title="Endre posten"
           className="p-2 -mr-1 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 cursor-pointer shrink-0 print:hidden"

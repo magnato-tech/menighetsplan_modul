@@ -33,6 +33,8 @@ import { PublicSermonsPage } from "./pages/public/PublicSermonsPage";
 import { PublicLeadershipPage } from "./pages/public/PublicLeadershipPage";
 import { PublicEventPage } from "./pages/public/PublicEventPage";
 import { useFirebase } from "./context/FirebaseDataContext";
+import { useStoredMinSideTheme } from "./hooks/useMinSideTheme";
+import { MIN_SIDE_THEME_ATTR } from "./utils/minSideTheme";
 import { useMinSideModules } from "./hooks/useMinSideModules";
 import { useGroupAccess } from "./hooks/useGroupAccess";
 import { useMinSideOpenCount } from "./hooks/useMinSideOpenCount";
@@ -85,6 +87,21 @@ const LoginLinkPage = lazy(() => import("./pages/LoginLinkPage").then((m) => ({ 
 const InfoScreenPage = lazy(() => import("./pages/InfoScreenPage"));
 function LazyRouteFallback() {
   return <p className="p-6 text-sm text-slate-500">Laster…</p>;
+}
+
+/**
+ * Puts Min side in dark when the person has chosen it (see utils/minSideTheme.ts). The
+ * attribute is on the page itself, and is taken off again when Min side is left. Renders nothing.
+ */
+function MinSideTheme() {
+  const { stored: theme } = useStoredMinSideTheme();
+  useEffect(() => {
+    const page = document.documentElement;
+    if (theme === "dark") page.setAttribute(MIN_SIDE_THEME_ATTR, "dark");
+    else page.removeAttribute(MIN_SIDE_THEME_ATTR);
+    return () => page.removeAttribute(MIN_SIDE_THEME_ATTR);
+  }, [theme]);
+  return null;
 }
 
 /** Counts an opening of Min side (see hooks/useMinSideOpenCount.ts). Renders nothing. */
@@ -247,8 +264,9 @@ function AppContent() {
     return (
       <SessionGate>
       <MinSideOpenCount />
+      <MinSideTheme />
       {/* The website's theme colours (primary-*, accent-*), without its fonts and page background */}
-      <div style={themeVariables} className="min-h-[calc(100vh-var(--demo-strip,0px))] flex flex-col bg-slate-100 text-slate-800">
+      <div style={themeVariables} className="minside-page min-h-[calc(100vh-var(--demo-strip,0px))] flex flex-col bg-slate-100 text-slate-800">
         <Header />
         <main className="flex-1 pb-12">
           <ChunkErrorBoundary>

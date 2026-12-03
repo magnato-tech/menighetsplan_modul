@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { loadEnv } from 'vite';
-import { CMS_COLLECTIONS, GIVING_PLAIN_COLLECTIONS, PLAIN_COLLECTIONS } from '../src/data/collections';
+import { CMS_COLLECTIONS, GIVING_PLAIN_COLLECTIONS, PLAIN_COLLECTIONS, RENTAL_PLAIN_COLLECTIONS } from '../src/data/collections';
 import { demoGivingDocuments } from '../src/data/demoGiving';
 import { DEMO_CONTENT_WEEK, FULL_DEMO_COUNTS, demoSemesterPlanDocument, demoTemplateDocument, getCustomMockDocuments } from '../src/data/mockDocuments';
 import { OPERATING_MODE_DOC_ID, operatingModeOf } from '../src/data/settingsRecords';
@@ -88,8 +88,8 @@ async function readCollection(fetchFn: Fetch, target: ResetTarget, collection: s
 /** "persons/person-1" from the full name the database gives a document. */
 const pathInDatabase = (name: string) => name.slice(name.indexOf('/documents/') + '/documents/'.length);
 
-// Every collection a congregation has in the demo: the planner and the website, and givertjeneste
-const RESET_COLLECTIONS = [...PLAIN_COLLECTIONS, ...Object.values(GIVING_PLAIN_COLLECTIONS)];
+// Every collection a congregation has in the demo: the planner and the website, givertjeneste and utleie
+const RESET_COLLECTIONS = [...PLAIN_COLLECTIONS, ...Object.values(GIVING_PLAIN_COLLECTIONS), ...Object.values(RENTAL_PLAIN_COLLECTIONS)];
 
 /** Everything the congregations hold: each one's collections, a congregation at a time. */
 async function readAll(fetchFn: Fetch, target: ResetTarget, sites: readonly (string | null)[]): Promise<StoredDocument[]> {

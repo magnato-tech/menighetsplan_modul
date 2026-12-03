@@ -119,6 +119,25 @@ export const GIVING_GIVERS_COLLECTION = GIVING_COLLECTIONS.GIVERS;
 export const GIVING_AGREEMENTS_COLLECTION = GIVING_COLLECTIONS.AGREEMENTS;
 export const GIVING_EVENTS_COLLECTION = GIVING_COLLECTIONS.EVENTS;
 
+/**
+ * Utleie (see the plan in docs/menighetsplan-utleie-mvp-v1.md): the houses a congregation rents out, the people and
+ * organisations that rent, and the bookings. The tenants are not persons of the register. Only an administrator reads or
+ * writes them. Not content: not part of ALL_COLLECTIONS or PLAIN_COLLECTIONS and not in a dataset, so emptying or fetching
+ * a database never touches them. The demo has them too, each congregation its own, and its nightly reset empties them
+ * (scripts/reset-demo.ts).
+ */
+export const RENTAL_PLAIN_COLLECTIONS = {
+  OBJECTS: "rentalObjects",
+  TENANTS: "rentalTenants",
+  BOOKINGS: "rentalBookings",
+} as const;
+
+const RENTAL_COLLECTIONS = forThisSite(RENTAL_PLAIN_COLLECTIONS);
+
+export const RENTAL_OBJECTS_COLLECTION = RENTAL_COLLECTIONS.OBJECTS;
+export const RENTAL_TENANTS_COLLECTION = RENTAL_COLLECTIONS.TENANTS;
+export const RENTAL_BOOKINGS_COLLECTION = RENTAL_COLLECTIONS.BOOKINGS;
+
 export const ALL_COLLECTIONS: readonly string[] = [
   ...Object.values(COLLECTIONS),
   ...Object.values(CMS_COLLECTIONS),

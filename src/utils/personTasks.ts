@@ -1,12 +1,39 @@
 import type { Assignment, Gathering, Task, VolunteerRole } from "../types";
 
 // What one person has taken on: the tasks they have said yes to, by role, on the events that
-// come and on those held the last three months. As on the analysis board, only a yes counts.
-// A task the person is asked about and has not answered, is listed, and not counted.
+// come and on those held in the period chosen: the last three months, or a whole calendar year.
+// As on the analysis board, only a yes counts. A task the person is asked about and has not
+// answered, is listed, and not counted.
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 /** How far back "held" goes: the same three months as the analysis board's middle period. */
 export const HELD_DAYS = 91;
+
+/** The last three months, or one calendar year (the events to come that year, and those held). */
+export type PersonTaskPeriod = { kind: "recent" } | { kind: "year"; year: number };
+
+export const RECENT_PERIOD: PersonTaskPeriod = { kind: "recent" };
+
+/** The choices for the person's card: the last three months, this year and last year. */
+export function personTaskPeriods(now: number = Date.now()): { key: string; label: string; period: PersonTaskPeriod }[] {
+  const year = new Date(now).getFullYear();
+  return [
+    { key: "recent", label: "Siste 3 måneder", period: RECENT_PERIOD },
+    { key: String(year), label: String(year), period: { kind: "year", year } },
+    { key: String(year - 1), label: String(year - 1), period: { kind: "year", year: year - 1 } },
+  ];
+}
+
+/** How the period reads after «Holdt»: «siste 3 måneder» or «i 2026». */
+export function periodWords(period: PersonTaskPeriod): string {
+  return period.kind === "year" ? `i ${period.year}` : "siste 3 måneder";
+}
+
+/** The start (included) and end (excluded) of the period, in milliseconds. «Recent» has no end: all that comes. */
+function boundsOf(period: PersonTaskPeriod, now: number): { from: number; to: number } {
+  if (period.kind === "year") return { from: new Date(period.year, 0, 1).getTime(), to: new Date(period.year + 1, 0, 1).getTime() };
+  return { from: now - HELD_DAYS * DAY_MS, to: Infinity };
+}
 
 export interface PersonTaskRow {
   assignmentId: string;
@@ -21,9 +48,9 @@ export interface PersonTaskRow {
 }
 
 export interface PersonTaskOverview {
-  /** Tasks on events that come, the nearest first: those said yes to, and those asked about. */
+  /** Tasks on events that come (within the period, for a year), the nearest first: those said yes to, and those asked about. */
   coming: PersonTaskRow[];
-  /** Tasks said yes to on events held the last three months, the latest first. */
+  /** Tasks said yes to on events held in the period, the latest first. */
   held: PersonTaskRow[];
   /** One line per role, the one with most first. Counts only what the person has said yes to. */
   byRole: { role: string; coming: number; held: number }[];
@@ -41,8 +68,10 @@ export function personTaskOverview(
     gatherings: readonly Gathering[];
     roles: readonly Pick<VolunteerRole, "id" | "name">[];
   },
-  now: number = Date.now()
+  now: number = Date.now(),
+  period: PersonTaskPeriod = RECENT_PERIOD
 ): PersonTaskOverview {
+  const { from, to } = boundsOf(period, now);
   const taskById = new Map(data.tasks.map((task) => [task.id, task]));
   const gatheringById = new Map(data.gatherings.map((gathering) => [gathering.id, gathering]));
   const roleName = new Map(data.roles.map((role) => [role.id, role.name]));
@@ -66,9 +95,12 @@ export function personTaskOverview(
       startsAt: gathering.startsAt,
       response: assignment.response,
     };
-    if (at >= now) coming.push(row);
+    // What comes counts from now, or from the start of a year that has not begun
+    if (at >= now) {
+      if (at >= from && at < to) coming.push(row);
+    }
     // Being asked about something that is over, is nothing the person did
-    else if (assignment.response === "confirmed" && at >= now - HELD_DAYS * DAY_MS) held.push(row);
+    else if (assignment.response === "confirmed" && at >= from && at < to) held.push(row);
   }
   const byDate = (a: PersonTaskRow, b: PersonTaskRow) => new Date(a.startsAt).getTime() - new Date(b.startsAt).getTime() || a.role.localeCompare(b.role, "nb");
   coming.sort(byDate);

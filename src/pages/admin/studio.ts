@@ -34,6 +34,7 @@ export const STUDIO_TABS = [
   "gaveformal",
   "giver-givere",
   "giver-innstillinger",
+  "utleie",
   "demo-oppsett",
 ] as const;
 

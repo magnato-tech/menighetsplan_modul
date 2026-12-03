@@ -55,6 +55,7 @@ import {
   LazyGivingPurposesTab,
   LazyGiversTab,
   LazyGivingSettingsTab,
+  LazyRentalTab,
   LazyTrashTab,
 
   LazyDemoSetupTab,
@@ -780,6 +781,10 @@ function AdminStudioContent() {
 
         <StudioTabPanel tab="giver-innstillinger" activeTab={activeTab} visited={mayShow("giver-innstillinger")}>
           <LazyGivingSettingsTab showFeedback={showFeedback} />
+        </StudioTabPanel>
+
+        <StudioTabPanel tab="utleie" activeTab={activeTab} visited={mayShow("utleie")}>
+          <LazyRentalTab />
         </StudioTabPanel>
 
         <StudioTabPanel tab="cms-papirkurv" activeTab={activeTab} visited={mayShow("cms-papirkurv")}>

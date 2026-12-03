@@ -32,6 +32,9 @@ import {
 import { ProgramView } from "./gathering/ProgramView";
 import { ProgramUndoToast } from "./gathering/ProgramUndoToast";
 import { StaffingView } from "./gathering/StaffingView";
+import { AssignPersonDialog } from "./gathering/AssignPersonDialog";
+import { GatheringListSidePanel } from "./gathering/GatheringListSidePanel";
+import { worshipPanelItems } from "../utils/worshipPanel";
 import { ProgramSidePanel } from "./gathering/ProgramSidePanel";
 import { GatheringDateNav } from "./gathering/GatheringDateNav";
 import { GatheringRoleHolders } from "./gathering/GatheringRoleHolders";
@@ -91,7 +94,7 @@ export const GatheringDetailView: React.FC<GatheringDetailViewProps> = ({
   } = detail;
 
   // The form the event is changed in is the one it was made in (see utils/gatheringForm.ts)
-  const { groups: allGroups, gatherings: allGatherings, assignments } = useFirebase();
+  const { groups: allGroups, gatherings: allGatherings, tasks: allTasks, assignments } = useFirebase();
   const withPlanner = hasPlanner(useLevel());
 
   const isExplicitAdminView = mode === "admin" || (isUserAdmin && mode !== "leader");
@@ -116,6 +119,8 @@ export const GatheringDetailView: React.FC<GatheringDetailViewProps> = ({
   const [isApplyingTemplate, setIsApplyingTemplate] = useState(false);
   const [isMailing, setIsMailing] = useState(false);
   const [isMessaging, setIsMessaging] = useState(false);
+  // The task whose list of people is open, from a press on a post in «Program»
+  const [quickAssignTaskId, setQuickAssignTaskId] = useState<string | null>(null);
   const { templates: gatheringTemplates } = useGatheringTemplates();
   const [toastMessage, showToast] = useTimedMessage<string>();
   // The programme as it was before the last change, so «Angre» can put it back
@@ -165,6 +170,14 @@ export const GatheringDetailView: React.FC<GatheringDetailViewProps> = ({
     return rowId.startsWith("task-") ? rowId.slice("task-".length) : null;
   }, [hash, programSchedule]);
   const view: View = searchParams.get("vis") ? viewOf(searchParams.get("vis")) : "bemanning";
+  // The church services beside «Program», for an admin: the last few past ones and all to come
+  const worshipItems = useMemo(
+    () =>
+      canAdminister && view === "program"
+        ? worshipPanelItems(allGatherings, allGroups, allTasks, assignments, new Date(), gatheringId)
+        : [],
+    [canAdminister, view, allGatherings, allGroups, allTasks, assignments, gatheringId]
+  );
   const showView = (next: View) => {
     const params = new URLSearchParams(searchParams);
     params.set("vis", next);
@@ -439,25 +452,32 @@ export const GatheringDetailView: React.FC<GatheringDetailViewProps> = ({
         )}
 
         {view === "program" ? (
-          <ProgramView
-            rows={programRows}
-            items={programSchedule}
-            startsAt={gathering.startsAt}
-            endsAt={gathering.endsAt}
-            canAdminister={canAdminister}
-            permissions={{
-              reorder: canAdminister,
-              edit: canAdminister,
-              deleteItem: () => true,
-            }}
-            onChangeProgram={saveProgram}
-            focusRowId={null}
-            emptyHint={
-              canAdminister && withPlanner
-                ? "Bruk «Hent fra mal» for et ferdig program. Oppgavene står under Bemanning."
-                : "Oppgavene står under Bemanning."
-            }
-          />
+          // From xl the church services sit beside the programme, for an admin; below xl the panel is not shown
+          <div className="xl:flex xl:items-start xl:gap-4">
+            {canAdminister && <GatheringListSidePanel items={worshipItems} currentId={gatheringId} onOpen={openGathering} />}
+            <div className="min-w-0 flex-1">
+              <ProgramView
+                rows={programRows}
+                items={programSchedule}
+                startsAt={gathering.startsAt}
+                endsAt={gathering.endsAt}
+                canAdminister={canAdminister}
+                permissions={{
+                  reorder: canAdminister,
+                  edit: canAdminister,
+                  deleteItem: () => true,
+                }}
+                onChangeProgram={saveProgram}
+                onQuickAssign={canAdminister ? setQuickAssignTaskId : undefined}
+                focusRowId={null}
+                emptyHint={
+                  canAdminister && withPlanner
+                    ? "Bruk «Hent fra mal» for et ferdig program. Oppgavene står under Bemanning."
+                    : "Oppgavene står under Bemanning."
+                }
+              />
+            </div>
+          </div>
         ) : (
           // From xl the programme sits beside the staffing; below xl the panel is not shown
           <div className="xl:flex xl:items-start xl:gap-4">
@@ -509,6 +529,17 @@ export const GatheringDetailView: React.FC<GatheringDetailViewProps> = ({
         showToast={showToast}
         onClose={() => setIsApplyingTemplate(false)}
       />
+
+      {quickAssignTaskId && canAdminister && (
+        <AssignPersonDialog
+          detail={detail}
+          taskId={quickAssignTaskId}
+          mode="confirmed"
+          canAdminister
+          showToast={showToast}
+          onClose={() => setQuickAssignTaskId(null)}
+        />
+      )}
 
       {isMailing && canAdminister && (
         <GatheringMailDialog

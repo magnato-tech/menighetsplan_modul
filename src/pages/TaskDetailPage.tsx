@@ -155,10 +155,12 @@ export const TaskDetailPage: React.FC = () => {
           Tilbake
         </Link>
 
-        <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-md bg-slate-200 text-slate-600">
-          <Users className="w-3 h-3 text-slate-500" />
-          {group?.name || "Gruppe"}
-        </span>
+        {group && (
+          <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-md bg-slate-200 text-slate-600">
+            <Users className="w-3 h-3 text-slate-500" />
+            {group.name}
+          </span>
+        )}
       </div>
 
       {/* Action Feedback Banner */}

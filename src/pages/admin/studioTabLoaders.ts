@@ -42,6 +42,7 @@ const TAB_LOADERS: Record<StudioTab, TabLoader> = {
   gaveformal: namedTab(() => import("./tabs/GivingPurposesTab"), "GivingPurposesTab"),
   "giver-givere": namedTab(() => import("./tabs/GiversTab"), "GiversTab"),
   "giver-innstillinger": namedTab(() => import("./tabs/GivingSettingsTab"), "GivingSettingsTab"),
+  utleie: namedTab(() => import("./tabs/RentalTab"), "RentalTab"),
   "demo-oppsett": namedTab(() => import("./tabs/DemoSetupTab"), "DemoSetupTab"),
 };
 
@@ -79,4 +80,5 @@ export const LazySiteTrafficTab = lazy(TAB_LOADERS.nettsidebesok);
 export const LazyGivingPurposesTab = lazy(TAB_LOADERS.gaveformal);
 export const LazyGiversTab = lazy(TAB_LOADERS["giver-givere"]);
 export const LazyGivingSettingsTab = lazy(TAB_LOADERS["giver-innstillinger"]);
+export const LazyRentalTab = lazy(TAB_LOADERS.utleie);
 export const LazyDemoSetupTab = lazy(TAB_LOADERS["demo-oppsett"]);

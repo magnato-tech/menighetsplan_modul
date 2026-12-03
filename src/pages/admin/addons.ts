@@ -1,4 +1,4 @@
-import { ChartColumnBig, HandCoins, MousePointerClick, type LucideIcon } from "lucide-react";
+import { Building2, ChartColumnBig, HandCoins, MousePointerClick, type LucideIcon } from "lucide-react";
 import { ADDON_IDS, isAddonOn, type AddonChoices, type AddonId } from "../../utils/addons";
 import { GIVING_PAGES } from "../../utils/giving/pages";
 import type { StudioTab } from "./studio";
@@ -14,8 +14,8 @@ import type { StudioTab } from "./studio";
 // studioTabLoaders.ts and AdminStudio.tsx like any other tab.
 
 /**
- * The modules of the product, as the product owner named them on 7 October 2026. «Analyse» and
- * «Givertjeneste» are built, or being built. The others are names and nothing more: they stand
+ * The modules of the product, as the product owner named them on 7 October 2026. «Analyse»,
+ * «Givertjeneste» and «Utleie» are built, or being built. The others are names and nothing more: they stand
  * here so that the structure is made, and tested, for a product with several modules that are
  * turned on without regard to each other. Accounting is deliberately not one of them.
  */
@@ -124,6 +124,19 @@ const DESCRIPTIONS: Record<AddonId, Omit<StudioAddon, "id">> = {
     whenOff: "Av: Gaver vises ikke, verken Givere, Gaveformål eller Innstillinger. Det som er lagt inn, blir stående.",
     icon: HandCoins,
     menu: [GIVING_MENU_ENTRY],
+  },
+  utleie: {
+    module: "utleie",
+    name: "Utleie",
+    summary: "Utleie av menighetens hus. Under arbeid: leietakere, bookinger, kalender, pris og betaling.",
+    gives: [
+      "En oversikt over hvem som har leid huset, og når det er utleid eller ledig",
+      "Pris og betalingsstatus per booking",
+      "Utleien holdes ved siden av menighetens egne arrangementer",
+    ],
+    whenOff: "Av: Utleie vises ikke. Det som er lagt inn, blir stående.",
+    icon: Building2,
+    menu: [{ tab: "utleie", label: "Utleie", icon: Building2 }],
   },
 };
 
