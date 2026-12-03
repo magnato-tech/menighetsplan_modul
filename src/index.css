@@ -1,5 +1,6 @@
 @import "tailwindcss";
 @import "./admin-light.css";
+@import "./minside-dark.css";
 
 /*
  * The website's theme colours. `primary` and `accent` are what the public pages use
