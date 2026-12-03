@@ -342,6 +342,45 @@ service cloud.firestore {
       allow read, write: if isAdmin();
     }
 
+    // ---------- Utleie: houses, tenants and bookings (docs/menighetsplan-utleie-mvp-v1.md) ----------
+
+    // Only an administrator reads or writes these. The tenants are not persons of the register and are
+    // never stored there. The fields are checked loosely: what a document must have to make sense, and a
+    // cap on how large it can be. A house is switched off and never deleted. A booking that has been
+    // confirmed is cancelled and never deleted; only one that was asked for or turned down can go.
+    match /rentalObjects/{objectId} {
+      function validRentalObject(data) {
+        return data.keys().size() <= 40
+          && data.name is string && data.name.size() > 0 && data.name.size() <= 80;
+      }
+      allow read: if isAdmin();
+      allow create, update: if isAdmin() && validRentalObject(request.resource.data);
+      allow delete: if false;
+    }
+
+    match /rentalTenants/{tenantId} {
+      function validRentalTenant(data) {
+        return data.keys().size() <= 40
+          && data.name is string && data.name.size() > 0 && data.name.size() <= 120;
+      }
+      allow read: if isAdmin();
+      allow create, update: if isAdmin() && validRentalTenant(request.resource.data);
+      allow delete: if isAdmin();
+    }
+
+    match /rentalBookings/{bookingId} {
+      function validRentalBooking(data) {
+        return data.keys().size() <= 40
+          && data.objectId is string && data.objectId.size() > 0
+          && data.tenantId is string && data.tenantId.size() > 0
+          && data.startsAt is string && data.endsAt is string
+          && data.status in ['forespurt', 'bekreftet', 'avslatt', 'avlyst'];
+      }
+      allow read: if isAdmin();
+      allow create, update: if isAdmin() && validRentalBooking(request.resource.data);
+      allow delete: if isAdmin() && resource.data.status in ['forespurt', 'avslatt'];
+    }
+
     // Givertjeneste: what a gift can be given to (src/services/giving/purposes.ts). Not personal
     // data. An administrator keeps the list. Nothing is ever deleted, and what a purpose is used
     // for (ordinary running or earmarked) stands as it was made, so old figures do not move.

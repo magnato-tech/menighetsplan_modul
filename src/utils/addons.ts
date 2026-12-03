@@ -7,7 +7,7 @@
 // say how the admin is set up, not what the website contains, so a dataset neither holds them
 // nor resets them.
 
-export const ADDON_IDS = ["analysebord", "nettsidebesok", "givertjeneste"] as const;
+export const ADDON_IDS = ["analysebord", "nettsidebesok", "givertjeneste", "utleie"] as const;
 
 export type AddonId = (typeof ADDON_IDS)[number];
 
@@ -26,7 +26,7 @@ export const countAddonsOn = (choices: AddonChoices | undefined): number =>
  * The add-ons the demo shows as on, though nothing is stored for them: the demo lets every visitor see them.
  * Only these; the other add-ons stay out of the demo (see pages/admin/demoTabs.ts).
  */
-export const DEMO_ADDON_IDS: readonly AddonId[] = ["givertjeneste"];
+export const DEMO_ADDON_IDS: readonly AddonId[] = ["givertjeneste", "utleie"];
 
 /** The choices as the admin shows them: in the demo, the demo's add-ons are on. Anywhere else, the choices as stored. */
 export function addonsAsShown(stored: AddonChoices, inDemo: boolean): AddonChoices {

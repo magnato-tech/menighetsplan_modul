@@ -249,7 +249,8 @@ En **modul** er en del av produktet som en menighet enten har eller ikke har. Fa
 |:---|:---|
 | **Analyse** | **Levert** som to deler med hver sin bryter: **Analysebord** (kapittel 2.4) og **Besøk på nettsiden** (kapittel 2.5) |
 | **Givertjeneste** | **Under arbeid.** Bryteren, gaveformål, tilgang, givere og faste avtaler er bygget (kapittel 2.7) |
-| Utleie, Arrangement, Kommunikasjon, Skjemaer, AI-assistent | **Planlagt.** Står bare som navn på siden. Ingenting er bygget, og ingenting bygges før produkteier ber om det |
+| Utleie | **Under bygging** (kapittel 14): grunnmuren er bygget, resten kommer leveranse for leveranse |
+| Arrangement, Kommunikasjon, Skjemaer, AI-assistent | **Planlagt.** Står bare som navn på siden. Ingenting er bygget, og ingenting bygges før produkteier ber om det |
 
 Regnskap er ikke en egen modul. Givertjeneste og Utleie skal registrere inntekter og transaksjoner slik at de senere kan rapporteres og eksporteres til regnskap.
 
@@ -1983,6 +1984,17 @@ Planen står i `docs/menighetsplan-givertjeneste-mvp-v1.md`. Hver leveranse plan
 | 2b | Manuell gaveregistrering, innbetalinger, retting og historikk | |
 | 3 | Innbetalinger: CSV-import og -eksport | |
 | 4 | Oversikt og gavebudsjett | |
+
+### Utleie *(plan 3. desember 2026, leveranse 1 bygget)*
+
+Planen står i `docs/menighetsplan-utleie-mvp-v1.md`. Hver leveranse planlegges, prøves og godkjennes før neste.
+
+| Leveranse | Hva | Status |
+|:---:|:---|:---|
+| 1 | **Grunnmur:** tillegget «Utleie» under Moduler (på begge nivå, og med i demoen), menypunkt og en side som forklarer hva som kommer, tre samlinger (`rentalObjects`, `rentalTenants`, `rentalBookings`) med regler der bare administrator leser og skriver, og regeltester | **Bygget, ikke sluppet.** Reglene er ikke publisert hos noen menighet, og regeltestene er ikke kjørt |
+| 2 | Utleieobjekt og leietakere | |
+| 3 | Bookinger og kalender | |
+| 4 | Pris og betaling | |
 
 ### Infoskjerm i vestibylen *(avtalt 23. november 2026, pågår)*
 

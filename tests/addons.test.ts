@@ -73,13 +73,14 @@ describe("Modulene slik admin kjenner dem", () => {
     expect(addonOfTab("giver-innstillinger")?.id).toBe("givertjeneste");
     const giving = STUDIO_ADDONS.find((addon) => addon.id === "givertjeneste") as StudioAddon;
     expect(addonTabs(giving)).toEqual(["giver-givere", "gaveformal", "giver-innstillinger"]);
+    expect(addonOfTab("utleie")?.id).toBe("utleie");
     expect(addonOfTab("dashboard")).toBeUndefined();
     expect(addonOfTab("cms-sider")).toBeUndefined();
     // The page where the modules are turned on can never be turned off
     expect(addonOfTab("moduler")).toBeUndefined();
   });
 
-  test("produktet har sju moduler, og Analyse og Givertjeneste har noe å slå på", () => {
+  test("produktet har sju moduler, og Analyse, Givertjeneste og Utleie har noe å slå på", () => {
     expect(PRODUCT_MODULES.map((module) => module.name)).toEqual([
       "Analyse",
       "Givertjeneste",
@@ -95,6 +96,7 @@ describe("Modulene slik admin kjenner dem", () => {
     expect(BUILT_MODULES.map((module) => [module.name, module.addons.map((addon) => addon.id)])).toEqual([
       ["Analyse", ["analysebord", "nettsidebesok"]],
       ["Givertjeneste", ["givertjeneste"]],
+      ["Utleie", ["utleie"]],
     ]);
     // Every part that can be turned on belongs to a module, and to one only
     expect(PRODUCT_MODULES.flatMap((module) => module.addons).map((addon) => addon.id).sort()).toEqual([...ADDON_IDS].sort());
@@ -113,14 +115,16 @@ describe("Modulene slik admin kjenner dem", () => {
     ]);
     // Givertjeneste is one entry in the menu, «Gaver», which opens the first of its pages
     expect(labels({ givertjeneste: true })).toEqual([["Givertjeneste", ["Gaver → giver-givere"]]]);
+    // Utleie is one entry, «Utleie», and one module being on says nothing about another
+    expect(labels({ utleie: true })).toEqual([["Utleie", ["Utleie → utleie"]]]);
   });
 
   test("en modul som ikke er laget, er bare et navn: ingen bryter, ingen fane og ingenting i menyen", () => {
-    expect(PLANNED_MODULES.map((module) => module.name)).toEqual(["Utleie", "Arrangement", "Kommunikasjon", "Skjemaer", "AI-assistent"]);
+    expect(PLANNED_MODULES.map((module) => module.name)).toEqual(["Arrangement", "Kommunikasjon", "Skjemaer", "AI-assistent"]);
     for (const module of PLANNED_MODULES) expect(module.addons).toEqual([]);
 
     // With every switch there is turned on, the menu still holds only what is built
     const everything = Object.fromEntries(ADDON_IDS.map((id) => [id, true]));
-    expect(addonMenuSections(everything).map((section) => section.heading)).toEqual(["Analyse", "Givertjeneste"]);
+    expect(addonMenuSections(everything).map((section) => section.heading)).toEqual(["Analyse", "Givertjeneste", "Utleie"]);
   });
 });

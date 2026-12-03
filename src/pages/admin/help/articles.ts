@@ -23,7 +23,7 @@ export interface HelpArticle {
   /** The admin tabs whose help opens on this article. */
   tabs?: StudioTab[];
   /** Shown only while this add-on module is on, as its tab is. */
-  addon?: "analysebord" | "nettsidebesok" | "givertjeneste";
+  addon?: "analysebord" | "nettsidebesok" | "givertjeneste" | "utleie";
   /** Without a picture: the tab is not in the demo, where the pictures are taken. */
   utenBilde?: boolean;
 }
@@ -789,6 +789,23 @@ const gaveinnstillinger: HelpArticle = {
   utenBilde: true,
 };
 
+const utleie: HelpArticle = {
+  id: "utleie",
+  title: "Utleie",
+  hvor: "Planlegging → Utleie",
+  intro: "Oversikt over utleien av menighetens hus. Modulen er under arbeid, og siden forklarer hva som kommer.",
+  steg: [
+    "Slå på Utleie under Moduler. Da kommer Utleie i menyen.",
+    "Siden forklarer hva modulen skal gjøre: huset og leietakerne, bookinger og kalender, og pris og betaling.",
+    "Det er ikke noe å fylle ut ennå. Funksjonene kommer en etter en.",
+  ],
+  godt: "Bare administratorer ser Utleie. Opplysninger om leietakere lagres adskilt fra personregisteret.",
+  seOgsa: ["moduler"],
+  tabs: ["utleie"],
+  addon: "utleie",
+  utenBilde: true,
+};
+
 const flater: HelpArticle = {
   id: "flater",
   title: "Flater i løsningen",
@@ -867,6 +884,7 @@ export const helpSections: HelpSection[] = [
       { kind: "article", article: givere },
       { kind: "article", article: gaveformal },
       { kind: "article", article: gaveinnstillinger },
+      { kind: "article", article: utleie },
       { kind: "article", article: flater },
     ],
   },
