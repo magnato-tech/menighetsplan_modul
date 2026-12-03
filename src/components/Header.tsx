@@ -22,19 +22,21 @@ export const Header: React.FC = () => {
   const isAdmin = mayEnterAdmin(currentUser) || hasAnyRight(giving.access);
 
   const isAdminPath = location.pathname.startsWith("/admin");
-  const isMyPagePath = location.pathname === "/minside" || location.pathname.startsWith("/minside/") || location.pathname === "/";
+  const isMinSideItself = location.pathname === "/minside" || location.pathname === "/";
   // A semester plan waiting for the person: the flag by Min side stays until they have gone through it
   const { isOn } = useMinSideModules();
   const { mine: semesterPlans } = useMySemesterPlans(isOn("semesterplan"));
   const planWaits = semesterPlans.some((item) => item.waiting);
-  // The congregation's logo stands before its name, when there is one
+  // The congregation's logo stands alone, and its name is written out only when there is no logo
   const logo = logoOf(settings);
+  // On Min side itself there is no button to Min side: it is the way back from the other pages
+  const showMinSide = surfaces.minSide && !isMinSideItself;
 
   return (
     <header className="sticky top-[var(--demo-strip,0px)] z-40 bg-white border-b border-slate-200/80 shadow-xs">
       <div className="max-w-md sm:max-w-2xl lg:max-w-6xl mx-auto px-4 pt-3 pb-2">
         <div className="flex items-center justify-between gap-3">
-          {/* The congregation's own name, which leads to its website. The name of the product is not written here. */}
+          {/* The congregation's logo or name, which leads to its website. The name of the product is not written here. */}
           <ChurchSiteLink
             id="app-logo-link"
             title="Til nettsiden"
@@ -42,10 +44,13 @@ export const Header: React.FC = () => {
             className="min-w-0 group transition-opacity hover:opacity-90"
           >
             <div className="flex items-center gap-2.5 min-w-0">
-              {logo && <img src={logo} alt={settings.churchName} className="h-8 w-auto max-w-[9rem] object-contain shrink-0" />}
-              <p className="text-lg font-bold text-slate-800 tracking-tight leading-tight truncate group-hover:underline underline-offset-2">
-                {settings.churchName || "Menighetsplan"}
-              </p>
+              {logo ? (
+                <img src={logo} alt={settings.churchName || "Menighetens logo"} className="h-8 w-auto max-w-[9rem] object-contain shrink-0" />
+              ) : (
+                <p className="text-lg font-bold text-slate-800 tracking-tight leading-tight truncate group-hover:underline underline-offset-2">
+                  {settings.churchName || "Menighetsplan"}
+                </p>
+              )}
             </div>
           </ChurchSiteLink>
 
@@ -54,21 +59,18 @@ export const Header: React.FC = () => {
         </div>
 
         {/* Navigation Tabs (Min side / Admin Studio). The groups are on Min side, under Mine grupper */}
+        {(showMinSide || isAdmin) && (
         <nav className="flex items-center gap-1.5 mt-3 pt-2 border-t border-slate-100/80 overflow-x-auto pb-0.5 scrollbar-none">
-          {surfaces.minSide && (
+          {showMinSide && (
           <Link
             to="/minside"
             id="nav-tab-min-side"
-            className={`text-xs font-bold px-2.5 py-1.5 rounded-xl whitespace-nowrap transition-all flex items-center gap-1.5 cursor-pointer ${
-              isMyPagePath
-                ? "bg-primary-700 text-white shadow-xs"
-                : "text-slate-600 hover:text-slate-900 hover:bg-slate-100"
-            }`}
+            className="text-xs font-bold px-2.5 py-1.5 rounded-xl whitespace-nowrap transition-all flex items-center gap-1.5 cursor-pointer text-slate-600 hover:text-slate-900 hover:bg-slate-100"
           >
             <span>Min side</span>
             {planWaits && (
               <Flag
-                className={`w-3.5 h-3.5 ${isMyPagePath ? "text-amber-300" : "text-amber-600"}`}
+                className="w-3.5 h-3.5 text-amber-600"
                 aria-label="Semesterplanen venter på deg"
               />
             )}
@@ -90,6 +92,7 @@ export const Header: React.FC = () => {
             </Link>
           )}
         </nav>
+        )}
       </div>
     </header>
   );
