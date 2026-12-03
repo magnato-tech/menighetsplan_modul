@@ -203,7 +203,7 @@ export const StaffingView: React.FC<StaffingViewProps> = ({
         <p className="text-xs font-bold text-slate-700">
           {canAdminister ? "Arrangementet har ingen oppgaver ennå" : "Gruppene dine har ingen oppgaver på dette arrangementet"}
         </p>
-        {canAdminister && <p className="text-[11px] text-slate-400">Legg dem inn med «Ny oppgave», eller hent dem fra en mal.</p>}
+        {canAdminister && <p className="text-[11px] text-slate-400">Legg dem inn med «Ny programpost» og velg en rolle, eller hent dem fra en mal.</p>}
       </div>
     );
   }

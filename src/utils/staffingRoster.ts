@@ -156,11 +156,13 @@ export function placeOf(row: RosterRow, held: ReadonlyMap<string, RosterPlace> =
 }
 
 /** The teams of some rows, each with its rows by time. The teams come in the order of the programme, those without a team last. */
-function teamsOf(rows: RosterRow[]): RosterTeam[] {
+function teamsOf(rows: RosterRow[], allRows: RosterRow[] = rows): RosterTeam[] {
   const teams = new Map<string, RosterTeam>();
+  // «Uten team» only says something where other roles have a team; with none, the roles are just «Oppgaver»
+  const withoutTeamName = allRows.some((row) => row.groupId) ? "Uten team" : "Oppgaver";
   for (const row of rows) {
     const key = row.groupId ?? "";
-    const team = teams.get(key) ?? { groupId: row.groupId, name: row.groupName || (row.groupId ? "Team" : "Uten team"), rows: [] };
+    const team = teams.get(key) ?? { groupId: row.groupId, name: row.groupName || (row.groupId ? "Team" : withoutTeamName), rows: [] };
     team.rows.push(row);
     teams.set(key, team);
   }
@@ -181,7 +183,7 @@ export function orderStaffingRoster(rows: RosterRow[], held: ReadonlyMap<string,
     .filter((row) => placeOf(row, held) === "attention")
     .sort((a, b) => Number(a.state !== "forfall") - Number(b.state !== "forfall") || byTime(a, b));
   const shown = new Set(attention.map((row) => row.task.id));
-  return { attention, teams: teamsOf(rows.filter((row) => !shown.has(row.task.id))) };
+  return { attention, teams: teamsOf(rows.filter((row) => !shown.has(row.task.id)), rows) };
 }
 
 /** One team's card in «Bemanning»: its rows and what they add up to. */

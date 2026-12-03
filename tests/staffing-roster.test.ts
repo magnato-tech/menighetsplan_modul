@@ -147,6 +147,18 @@ describe("Bemanning", () => {
   );
   assert(team("Uten team").confirmed === 1 && team("Uten team").free === 0, "Roller uten team får et eget kort");
 
+  // Where no role has a team, the one card is not «Uten team»: that word means nothing there
+  const teamless = [detail("Kaffe", undefined, ["confirmed"]), detail("Vask", undefined, [])];
+  const teamlessRows = buildStaffingRoster([], teamless);
+  assert(
+    rosterByTeam(teamlessRows).map((t) => t.name).join(",") === "Oppgaver",
+    "Uten noe team heter kortet «Oppgaver», ikke «Uten team»"
+  );
+  assert(
+    orderStaffingRoster(teamlessRows).teams.map((t) => t.name).join(",") === "Oppgaver",
+    "Det samme i visningen der det som må ordnes står først, også når alt det andre er flyttet opp"
+  );
+
   // 5c. What the filter shows: what must be ordered, and what was changed while the view is open
   assert(
     rowsNeedingAction(rows).map((r) => r.task.id).join(",") === "Møteleder,Møtevert,Barnekirke",
