@@ -268,7 +268,7 @@ function AppContent() {
       {/* The website's theme colours (primary-*, accent-*), without its fonts and page background */}
       <div style={themeVariables} className="minside-page min-h-[calc(100vh-var(--demo-strip,0px))] flex flex-col bg-slate-100 text-slate-800">
         <Header />
-        <main className="flex-1 pb-12">
+        <main className="flex-1 sm:pb-12">
           <ChunkErrorBoundary>
             <Suspense fallback={<LazyRouteFallback />}>
               <Routes>
@@ -300,7 +300,7 @@ function AppContent() {
             </Suspense>
           </ChunkErrorBoundary>
         </main>
-        <footer className="py-6 border-t border-slate-200/60 bg-white/70 text-center text-xs text-slate-500">
+        <footer className="hidden sm:block py-6 border-t border-slate-200/60 bg-white/70 text-center text-xs text-slate-500">
           <div className="max-w-md sm:max-w-2xl lg:max-w-6xl mx-auto px-4 space-y-1">
             <p className="font-semibold text-slate-700">Menighetsplan Min Side</p>
             <p className="text-[11px] text-slate-400">

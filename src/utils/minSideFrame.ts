@@ -1,9 +1,10 @@
 // The outer card of a Min side page. One place for its classes, so every page is framed alike:
 // a phone column, a wider card on a tablet and a PC (the breakpoints sm = 640px, lg = 1024px).
+// On a phone the card fills the screen down to the bottom menu; from sm it is as tall as its content, so the footer is not pushed below the fold.
 
 export type MinSideFrameWidth = "wide" | "narrow";
 
-const BASE = "w-full mx-auto bg-slate-50 min-h-screen shadow-md sm:my-4 sm:rounded-3xl sm:border sm:border-slate-200/80 overflow-hidden";
+const BASE = "w-full mx-auto bg-slate-50 min-h-screen sm:min-h-0 shadow-md sm:my-4 sm:rounded-3xl sm:border sm:border-slate-200/80 overflow-hidden";
 
 // wide: the pages with lists and several columns. narrow: a focused column, kept narrower on a tablet
 const WIDTH: Record<MinSideFrameWidth, string> = {
