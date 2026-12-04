@@ -65,11 +65,10 @@ export const MyPageTabs: React.FC<MyPageTabsProps> = ({ active, onChange, tabs =
         ))}
       </div>
 
-      {/* The white goes on below the bar: some phones leave a gap under it while the browser's toolbar moves */}
       <nav
         id="mobile-bottom-navigation"
         aria-label="Min side"
-        className="fixed bottom-0 left-0 right-0 z-40 bg-white border-t border-slate-200/90 px-2 pt-1.5 pb-[max(0.375rem,env(safe-area-inset-bottom))] shadow-lg flex items-stretch justify-around sm:hidden after:content-[''] after:absolute after:inset-x-0 after:top-full after:h-32 after:bg-inherit"
+        className="fixed bottom-0 left-0 right-0 z-40 mb-0 bg-white border-t border-slate-200/90 px-2 pt-1.5 pb-[max(0.375rem,env(safe-area-inset-bottom))] shadow-lg flex items-stretch justify-around sm:hidden"
       >
         {tabs.map(({ id, label, icon: Icon }) => (
           <button
