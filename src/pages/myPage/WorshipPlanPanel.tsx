@@ -39,7 +39,7 @@ const RoleTable: React.FC<{ rows: readonly WorshipPlanRow[]; caption: string }> 
     {groupRows(rows).map((group) => (
       <tbody key={group.title}>
         <tr>
-          <th scope="rowgroup" colSpan={2} className="px-2 pt-2.5 pb-0.5 text-left text-xs font-normal text-slate-500">
+          <th scope="rowgroup" colSpan={2} className="px-2 pt-3.5 pb-1 text-left text-xs font-bold uppercase tracking-wide text-slate-700">
             {group.title}
           </th>
         </tr>
