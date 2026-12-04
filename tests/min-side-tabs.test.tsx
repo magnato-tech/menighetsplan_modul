@@ -33,4 +33,13 @@ describe("Fanene på Min side når en modul er av", () => {
     expect(tabsWith({ tjeneste: false, semesterplan: false }).map((tab) => tab.id)).toEqual(["oppgaver", "grupper", "kalender"]);
     expect(tabsWith({ gudstjenesteplan: false }).map((tab) => tab.id)).toEqual(["oppgaver", "grupper", "kalender"]);
   });
+
+  test("rekkefølgen administratoren har valgt, gjelder menyen, og det første punktet som vises er startsiden", () => {
+    const order = ["gudstjenester", "oppgaver", "grupper", "kalender"];
+    const ordered = (choices: MinSideModuleChoices) => shownMyPageTabs((id) => isMinSideModuleOn(choices, id), order).map((tab) => tab.id);
+    expect(ordered({})).toEqual(["gudstjenester", "oppgaver", "grupper", "kalender"]);
+    // A part that is off is skipped, and the next one is where Min side opens
+    expect(ordered({ gudstjenesteplan: false })).toEqual(["oppgaver", "grupper", "kalender"]);
+    expect(ordered({ tjeneste: false })).toEqual(["oppgaver", "grupper", "kalender"]);
+  });
 });

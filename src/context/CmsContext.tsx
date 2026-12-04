@@ -11,9 +11,9 @@ import {
   reorderPages as reorderPagesInFirestore,
 } from "../services/firestore";
 import { reportWriteError } from "../services/writeErrors";
-import { saveAddonChoice, saveGroupAudience, saveMinSideModule, subscribeAddons, subscribeMinSideModules } from "../services/addons";
+import { saveAddonChoice, saveGroupAudience, saveMinSideModule, saveMinSideTabOrder, subscribeAddons, subscribeMinSideModules } from "../services/addons";
 import { DEMO } from "../demo";
-import { ALL_MIN_SIDE_MODULES_ON, type GroupAudience, type MinSideModuleChoices, type MinSideModuleId } from "../utils/minSideModules";
+import { ALL_MIN_SIDE_MODULES_ON, type GroupAudience, type MinSideModuleChoices, type MinSideModuleId, type MinSideTabId } from "../utils/minSideModules";
 import { saveSurfaces, subscribeSurfaces, type SurfacesPatch } from "../services/surfaces";
 import { addonsAsShown, type AddonChoices, type AddonId } from "../utils/addons";
 import { defaultSurfaces, type InstallationSurfaces } from "../utils/surfaces";
@@ -66,6 +66,8 @@ interface CmsContextValue {
   setMinSideModule: (id: MinSideModuleId, on: boolean) => Promise<boolean>;
   /** Chooses who the groups are shown to on Min side (see utils/minSideModules.ts). */
   setGroupAudience: (audience: GroupAudience) => Promise<boolean>;
+  /** Chooses the order of Min side's menu. The first part shown is where everyone comes in. */
+  setMinSideTabOrder: (order: MinSideTabId[]) => Promise<boolean>;
   // Every write resolves to whether it reached Firestore. A failure is already shown to the user.
   savePage: (page: Partial<CmsPage> & { id?: string }) => Promise<boolean>;
   deletePage: (pageId: string) => Promise<boolean>;
@@ -293,6 +295,8 @@ const writes = {
     attempt(on ? "slå på modulen" : "slå av modulen", () => saveMinSideModule(id, on)),
   setGroupAudience: (audience: GroupAudience) =>
     attempt("lagre hvem gruppene vises for", () => saveGroupAudience(audience)),
+  setMinSideTabOrder: (order: MinSideTabId[]) =>
+    attempt("lagre rekkefølgen på menyen", () => saveMinSideTabOrder(order)),
   savePage: (pageData: Partial<CmsPage> & { id?: string }, editorId?: string) => {
     const page = buildPageRecord(pageData, new Date(), () => newId("page"), editorId);
     return attempt("lagre siden", () => createDocument(CMS_COLLECTIONS.PAGES, page));

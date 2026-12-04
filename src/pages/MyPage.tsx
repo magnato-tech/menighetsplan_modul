@@ -8,6 +8,7 @@ import { MyPageTabs, shownMyPageTabs, toMyPageTab, type MyPageTab } from "./myPa
 import { MyPageSideMenu } from "./myPage/MyPageSideMenu";
 import { MinSideFrame } from "../components/minSide/MinSideFrame";
 import { useMinSideModules } from "../hooks/useMinSideModules";
+import { useCms } from "../context/CmsContext";
 import { MyCalendarPanel } from "./myPage/MyCalendarPanel";
 import { MIN_SIDE_LIST_COLUMN } from "../utils/minSideFrame";
 import { WorshipPlanPanel } from "./myPage/WorshipPlanPanel";
@@ -29,13 +30,15 @@ export const MyPage: React.FC = () => {
   const { isOn } = useMinSideModules();
   const tasksOn = isOn("tjeneste");
 
-  // The page has three parts: one's tasks, one's groups and the calendar. An address can ask for
-  // one of them (?view=); otherwise it opens on the tasks, which is what a volunteer comes for.
-  const [requested, setTab] = useState<MyPageTab>(toMyPageTab(searchParams.get("view")));
+  // The page has parts: one's tasks, one's groups, the calendar and the services. An address can ask
+  // for one of them (?view=); otherwise it opens on the first of the menu, which is the tasks until
+  // an administrator moves another to the top (utils/minSideModules.ts, `tabOrder`).
+  const { minSideModules } = useCms();
+  const [requested, setTab] = useState<MyPageTab | null>(toMyPageTab(searchParams.get("view")));
   const [showAttentionModal, setShowAttentionModal] = useState(false);
-  // A part that is switched off is not shown: the tasks open instead
-  const tabs = shownMyPageTabs(isOn);
-  const tab: MyPageTab = tabs.some((candidate) => candidate.id === requested) ? requested : "oppgaver";
+  // A part that is switched off is not shown: the first of the menu opens instead
+  const tabs = shownMyPageTabs(isOn, minSideModules.tabOrder);
+  const tab: MyPageTab = requested && tabs.some((candidate) => candidate.id === requested) ? requested : tabs[0].id;
   const heading = (tabs.find((candidate) => candidate.id === tab) ?? tabs[0]).label;
 
   return (

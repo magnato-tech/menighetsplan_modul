@@ -1,6 +1,6 @@
 import React from "react";
 import { Calendar, Church, ListTodo, Users } from "lucide-react";
-import type { MinSideModuleId } from "../../utils/minSideModules";
+import { orderedMinSideTabs, type MinSideModuleId } from "../../utils/minSideModules";
 
 // The parts of Min side. The name of the one that is open, is the heading of the page.
 
@@ -21,14 +21,18 @@ export const MY_PAGE_TABS: MyPageTabDef[] = [
   { id: "gudstjenester", label: "Gudstjenester", icon: Church, module: "gudstjenesteplan" },
 ];
 
-/** The tabs that are on (see utils/minSideModules.ts). A tab whose module is off is not in the list. */
-export function shownMyPageTabs(isOn: (id: MinSideModuleId) => boolean): MyPageTabDef[] {
-  return MY_PAGE_TABS.filter((tab) => !tab.module || isOn(tab.module));
+/**
+ * The tabs that are on (see utils/minSideModules.ts), in the order the administrator has chosen. A tab
+ * whose module is off is not in the list. The first one is where a person lands.
+ */
+export function shownMyPageTabs(isOn: (id: MinSideModuleId) => boolean, order?: readonly string[]): MyPageTabDef[] {
+  const shown = MY_PAGE_TABS.filter((tab) => !tab.module || isOn(tab.module));
+  return orderedMinSideTabs(order).flatMap((id) => shown.filter((tab) => tab.id === id));
 }
 
-/** The tab an address asks for (`?view=`). Tasks when it asks for none: they are what a volunteer comes for. */
-export function toMyPageTab(value: string | null): MyPageTab {
-  return MY_PAGE_TABS.find((tab) => tab.id === value)?.id ?? "oppgaver";
+/** The tab an address asks for (`?view=`), or none: the page then opens on the first tab of the menu. */
+export function toMyPageTab(value: string | null): MyPageTab | null {
+  return MY_PAGE_TABS.find((tab) => tab.id === value)?.id ?? null;
 }
 
 interface MyPageTabsProps {

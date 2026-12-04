@@ -3,7 +3,7 @@ import { db } from "../firebase";
 import { CMS_COLLECTIONS } from "../data/collections";
 import { ADDONS_DOC_ID, ADDONS_RECORD, parseAddonChoices, type AddonChoices, type AddonId } from "../utils/addons";
 import { parseHiddenMenu, type HideableMenuTab } from "../utils/adminMenu";
-import { parseMinSideModules, type GroupAudience, type MinSideModuleChoices, type MinSideModuleId } from "../utils/minSideModules";
+import { parseMinSideModules, type GroupAudience, type MinSideModuleChoices, type MinSideModuleId, type MinSideTabId } from "../utils/minSideModules";
 
 /**
  * Where it is stored which add-ons are on (see utils/addons.ts): one marked document in
@@ -72,6 +72,11 @@ export async function saveGroupAudience(audience: GroupAudience): Promise<void> 
     { recordType: ADDONS_RECORD, minSide: { grupper: audience !== "ingen" }, groupAudience: audience },
     { merge: true }
   );
+}
+
+/** Chooses the order of Min side's menu. The first part that is shown is where everyone comes in. */
+export async function saveMinSideTabOrder(order: MinSideTabId[]): Promise<void> {
+  await setDoc(addonsRef(), { recordType: ADDONS_RECORD, minSideTabOrder: order }, { merge: true });
 }
 
 /**

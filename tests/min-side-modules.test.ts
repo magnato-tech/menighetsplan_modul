@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { ALL_MIN_SIDE_MODULES_ON, MIN_SIDE_MODULE_IDS, groupAudienceOf, groupsListedFor, isMinSideModuleOn, isMinSideModuleOnFor, mayOpenGroupPage, parseMinSideModules } from "../src/utils/minSideModules";
+import { ALL_MIN_SIDE_MODULES_ON, MIN_SIDE_MODULE_IDS, groupAudienceOf, groupsListedFor, isMinSideModuleOn, isMinSideModuleOnFor, mayOpenGroupPage, orderedMinSideTabs, parseMinSideModules } from "../src/utils/minSideModules";
 import { ADDONS_RECORD } from "../src/utils/addons";
 import { MIN_SIDE_ADMIN_TABS, MIN_SIDE_MODULE_TEXT, requiresText } from "../src/pages/admin/minSideModules";
 import { STUDIO_TABS } from "../src/pages/admin/studio";
@@ -104,6 +104,24 @@ describe("Hvem gruppene vises for", () => {
     expect(parseMinSideModules({ ...record, groupAudience: "ledere", minSide: { grupper: false } })).toEqual({ grupper: false });
     expect(parseMinSideModules({ ...record, groupAudience: "tull" })).toEqual({});
     expect(parseMinSideModules({ recordType: "operatingMode", groupAudience: "ledere" })).toEqual({});
+  });
+
+  test("rekkefølgen på menyen: det valgte først, resten etter i vanlig rekkefølge, ingenting dobbelt eller ukjent", () => {
+    const usual = ["oppgaver", "grupper", "kalender", "gudstjenester"];
+    expect(orderedMinSideTabs(undefined)).toEqual(usual);
+    expect(orderedMinSideTabs([])).toEqual(usual);
+    expect(orderedMinSideTabs(["gudstjenester"])).toEqual(["gudstjenester", "oppgaver", "grupper", "kalender"]);
+    expect(orderedMinSideTabs(["kalender", "gudstjenester", "kalender", "tull"])).toEqual(["kalender", "gudstjenester", "oppgaver", "grupper"]);
+  });
+
+  test("rekkefølgen leses fra dokumentet, og bare når den er en annen enn den vanlige", () => {
+    const record = { recordType: ADDONS_RECORD };
+    expect(parseMinSideModules({ ...record, minSideTabOrder: ["gudstjenester", "oppgaver"] })).toEqual({
+      tabOrder: ["gudstjenester", "oppgaver", "grupper", "kalender"],
+    });
+    expect(parseMinSideModules({ ...record, minSideTabOrder: ["oppgaver", "grupper", "kalender", "gudstjenester"] })).toEqual({});
+    expect(parseMinSideModules({ ...record, minSideTabOrder: "tull" })).toEqual({});
+    expect(parseMinSideModules({ recordType: "operatingMode", minSideTabOrder: ["gudstjenester"] })).toEqual({});
   });
 
   test("med bare ledere er gruppene, chatten og husfellesskap for dem som leder en gruppe", () => {
