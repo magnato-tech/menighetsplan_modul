@@ -2047,6 +2047,7 @@ git fetch origin
 git push origin origin/main:stabil
 ```
 
+* **Slipp med ett trykk:** Actions → «Slipp til menighetene» → «Run workflow» (`.github/workflows/slipp-til-menighet.yml`). Alle med skrivetilgang kan starte den, uten godkjenning. Den slår `main` sammen inn i `stabil`, kjører typesjekk, tester og bygg, og flytter `stabil` først når alt er grønt. Gir sammenslåingen konflikt, eller feiler noe, røres ikke `stabil`. Oppsummeringen lister commitene som slippes og sier fra om databasereglene er endret. Sperrer du direkte innsending til `stabil` i GitHub, må Actions få lov til å omgå sperren.
 * Ingenting utvikles på `stabil`. Retningen er alltid fra `main` til `stabil`.
 * Før en slipp prøves det nye i demoen, og det sies fra om databasereglene er endret. Reglene følger ikke med koden: `firestore.rules` må limes inn i hver menighets Firebase-prosjekt (Firestore → Rules → Publish).
 * Reglene som er publisert hos Lillesand, er fra 12. oktober kl. 19 og mangler tillegget som lar en frivillig lagre `calendarFeedToken` på seg selv. De må publiseres på nytt før det personlige kalenderabonnementet virker der.
