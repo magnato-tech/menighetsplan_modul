@@ -29,6 +29,9 @@ jobs:
         with:
           ref: stabil
           fetch-depth: 0
+          # Deploy-nøkkelen har skrivetilgang og står på bypass-listen til regelsettet for stabil.
+          # GITHUB_TOKEN kan ikke settes på listen i et personlig repo.
+          ssh-key: ${{ secrets.SLIPP_NOKKEL }}
 
       - name: Hva som følger med
         id: ny
