@@ -24,11 +24,11 @@ const horizontalTablist = () =>
   screen.getAllByRole("tablist").find((element) => element.getAttribute("aria-orientation") === "horizontal") as HTMLElement;
 
 describe("Fanene på Min side", () => {
-  test("det er tre faner, og siden åpner i oppgavene når adressen ikke ber om noe annet", () => {
+  test("det er fire faner, og adressen kan be om én: uten ønske eller med et ukjent velger siden selv (den første i menyen)", () => {
     expect(MY_PAGE_TABS.map((tab) => tab.label)).toEqual(["Mine oppgaver", "Mine grupper", "Kalender", "Gudstjenester"]);
     expect(toMyPageTab("gudstjenester")).toBe("gudstjenester");
-    expect(toMyPageTab(null)).toBe("oppgaver");
-    expect(toMyPageTab("tull")).toBe("oppgaver");
+    expect(toMyPageTab(null)).toBeNull();
+    expect(toMyPageTab("tull")).toBeNull();
     expect(toMyPageTab("grupper")).toBe("grupper");
     expect(toMyPageTab("kalender")).toBe("kalender");
   });

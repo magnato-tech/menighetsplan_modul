@@ -7,6 +7,7 @@ import type { ShowFeedback, StudioTab } from "../studio";
 import { studioCard } from "../studioTheme";
 import { AddonCard } from "./addons/AddonCard";
 import { MinSideModules } from "./addons/MinSideModules";
+import { MinSideMenuOrder } from "./addons/MinSideMenuOrder";
 import { AdminMenuChoices } from "./addons/AdminMenuChoices";
 
 interface AddonsTabProps {
@@ -83,6 +84,8 @@ export const AddonsTab: React.FC<AddonsTabProps> = ({ showFeedback, onTabChange 
         ))}
 
       <MinSideModules showFeedback={showFeedback} />
+
+      <MinSideMenuOrder showFeedback={showFeedback} />
 
       <AdminMenuChoices showFeedback={showFeedback} />
 

@@ -7,9 +7,10 @@ const { cms } = vi.hoisted(() => ({
     addons: {} as { analysebord?: boolean; nettsidebesok?: boolean; givertjeneste?: boolean; utleie?: boolean },
     addonsState: "ready" as "loading" | "ready" | "failed",
     setAddon: vi.fn(async (_id: string, _on: boolean) => true),
-    minSideModules: {} as Record<string, boolean>,
+    minSideModules: {} as Record<string, boolean | string[]>,
     setMinSideModule: vi.fn(async (_id: string, _on: boolean) => true),
     setGroupAudience: vi.fn(async (_audience: string) => true),
+    setMinSideTabOrder: vi.fn(async (_order: string[]) => true),
   },
 }));
 vi.mock("../src/context/CmsContext", () => ({ useCms: () => cms }));
@@ -181,6 +182,38 @@ describe("Siden Moduler", () => {
     fireEvent.click(minSide.getByRole("radio", { name: "Alle" }));
     expect(cms.setGroupAudience).toHaveBeenCalledWith("alle");
     await waitFor(() => expect(showFeedback).toHaveBeenCalledWith("Gruppene vises for alle."));
+  });
+
+  test("administratoren velger rekkefølgen på menyen, og første punkt er der Min side åpner", async () => {
+    cms.minSideModules = {};
+    renderTab();
+    const order = within(screen.getByRole("region", { name: "Rekkefølge på menyen" }));
+
+    expect(order.getAllByRole("listitem").map((item) => item.textContent)).toEqual([
+      "Mine oppgaverÅpner her",
+      "Mine grupper",
+      "Kalender",
+      "Gudstjenester",
+    ]);
+    // The top one cannot go higher, the bottom one cannot go lower
+    expect((order.getByRole("button", { name: "Flytt «Mine oppgaver» opp" }) as HTMLButtonElement).disabled).toBe(true);
+    expect((order.getByRole("button", { name: "Flytt «Gudstjenester» ned" }) as HTMLButtonElement).disabled).toBe(true);
+
+    fireEvent.click(order.getByRole("button", { name: "Flytt «Gudstjenester» opp" }));
+    expect(cms.setMinSideTabOrder).toHaveBeenCalledWith(["oppgaver", "grupper", "gudstjenester", "kalender"]);
+    await waitFor(() => expect(showFeedback).toHaveBeenCalledWith("Menyen er lagret. Min side åpner nå på «Mine oppgaver»."));
+  });
+
+  test("med en egen rekkefølge står det valgte først, og en del som er slått av hoppes over", async () => {
+    cms.minSideModules = { tabOrder: ["gudstjenester", "kalender", "oppgaver", "grupper"], gudstjenesteplan: false };
+    renderTab();
+    const order = within(screen.getByRole("region", { name: "Rekkefølge på menyen" }));
+    expect(order.getAllByRole("listitem").map((item) => item.textContent)).toEqual([
+      "GudstjenesterSlått av",
+      "KalenderÅpner her",
+      "Mine oppgaver",
+      "Mine grupper",
+    ]);
   });
 
   test("administratoren velger hvem gruppene vises for: bare gruppeledere, alle eller ingen", async () => {

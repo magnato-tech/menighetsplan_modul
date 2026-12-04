@@ -27,6 +27,30 @@ export const GROUP_AUDIENCES: readonly GroupAudience[] = ["alle", "ledere", "ing
  */
 export interface MinSideModuleChoices extends Partial<Record<MinSideModuleId, boolean>> {
   groupsFor?: "ledere";
+  /** The order of the menu, when an administrator has chosen one other than the usual. See `orderedMinSideTabs`. */
+  tabOrder?: MinSideTabId[];
+}
+
+/**
+ * The parts of Min side's menu, in the usual order. The first of those that are shown is where a
+ * person lands when the address asks for none, so an administrator who moves one to the top
+ * changes where everyone comes in.
+ */
+export const MIN_SIDE_TAB_IDS = ["oppgaver", "grupper", "kalender", "gudstjenester"] as const;
+
+export type MinSideTabId = (typeof MIN_SIDE_TAB_IDS)[number];
+
+/**
+ * The menu in the order to show it: the chosen order first, and a part the choice does not name
+ * after them in the usual order, so a part added later is never left out.
+ */
+export function orderedMinSideTabs(choice: readonly string[] | undefined): MinSideTabId[] {
+  const named: MinSideTabId[] = [];
+  for (const id of choice ?? []) {
+    const known = MIN_SIDE_TAB_IDS.find((candidate) => candidate === id);
+    if (known && !named.includes(known)) named.push(known);
+  }
+  return [...named, ...MIN_SIDE_TAB_IDS.filter((id) => !named.includes(id))];
 }
 
 /** The module another needs: chat and house groups are parts of groups. */
@@ -99,6 +123,11 @@ export function parseMinSideModules(data: Record<string, unknown> | undefined): 
   }
   // Shown to leaders alone: only counts while the groups are on at all
   if (data.groupAudience === "ledere" && choices.grupper !== false) choices.groupsFor = "ledere";
+  // The order of the menu: only when it differs from the usual one, so a congregation that never chose has nothing here
+  if (Array.isArray(data.minSideTabOrder)) {
+    const order = orderedMinSideTabs(data.minSideTabOrder);
+    if (order.some((id, index) => id !== MIN_SIDE_TAB_IDS[index])) choices.tabOrder = order;
+  }
   return choices;
 }
 
