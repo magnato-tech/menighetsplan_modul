@@ -54,6 +54,18 @@ service cloud.firestore {
       return signedIn() && get(loginPath()).data.role == 'nettredaktor';
     }
 
+    function isGroupLeader() {
+      return isMember() && get(loginPath()).data.get('isGroupLeader', false) == true;
+    }
+
+    function allGroupsOverviewOn() {
+      return get(/databases/$(database)/documents/cms_settings/addons).data.get('leaderPersonOverviewScope', 'own_group') == 'all_groups';
+    }
+
+    function mayReadAllGroupsOverview() {
+      return isGroupLeader() && allGroupsOverviewOn();
+    }
+
     function isMembershipClerk() {
       return isMember()
         && get(/databases/$(database)/documents/persons/$(me())).data.get('membershipClerk', false) == true;
@@ -279,10 +291,11 @@ service cloud.firestore {
         || (isMember() && personId == me() && changedOnly(['analyticsHiddenModules', 'calendarFeedToken', 'membershipLog']));
     }
 
-    // Name and phone for the people in one group. A member reads only the groups they belong to.
+    // Name and phone for the people in one group. A member reads only the groups they belong to,
+    // or all groups when leader overview is set to all_groups.
     match /groupDirectory/{cardId} {
-      allow get: if isAdmin() || (isMember() && memberOf(resource.data.groupId));
-      allow list: if isAdmin() || (isMember() && memberOf(resource.data.groupId));
+      allow get: if isAdmin() || (isMember() && memberOf(resource.data.groupId)) || mayReadAllGroupsOverview();
+      allow list: if isAdmin() || (isMember() && memberOf(resource.data.groupId)) || mayReadAllGroupsOverview();
       allow create, update: if isAdmin()
         && request.resource.data.keys().hasOnly(['groupId', 'personId', 'name', 'phone'])
         && request.resource.data.keys().hasAll(['groupId', 'personId', 'name']);
@@ -295,6 +308,19 @@ service cloud.firestore {
       allow create, update: if isAdmin()
         && request.resource.data.keys().hasOnly(['groupId', 'personId', 'email'])
         && request.resource.data.keys().hasAll(['groupId', 'personId', 'email']);
+      allow delete: if isAdmin();
+    }
+
+    // Name-only congregation mirror for substitute lookup by group leaders.
+    match /memberNames/{personId} {
+      allow get, list: if isAdmin() || isGroupLeader();
+      allow create, update: if isAdmin()
+        && request.resource.data.keys().hasOnly(['personId', 'name'])
+        && request.resource.data.keys().hasAll(['personId', 'name'])
+        && request.resource.data.personId == personId
+        && request.resource.data.name is string
+        && request.resource.data.name.size() > 0
+        && request.resource.data.name.size() <= 200;
       allow delete: if isAdmin();
     }
 
@@ -665,7 +691,7 @@ service cloud.firestore {
     }
 
     match /groups/{groupId} {
-      allow read: if isAdmin() || (isMember() && inGroupData(resource.data));
+      allow read: if isAdmin() || (isMember() && inGroupData(resource.data)) || mayReadAllGroupsOverview();
       allow create, delete: if isAdmin();
       allow update: if isAdmin()
         || (isMember() && leadsThis(resource.data) && staysInside(resource.data))
@@ -727,18 +753,28 @@ service cloud.firestore {
         || (isMember() && resource.data.personId == me())
         || (isMember() && resource.data.gatheringPublic == true)
         || (isMember() && memberOf(resource.data.gatheringGroupId))
-        || (isMember() && readerOf(resource.data.gatheringId));
+        || (isMember() && readerOf(resource.data.gatheringId))
+        || (isMember() && leads(resource.data.get('taskGroupId', null)))
+        || mayReadAllGroupsOverview();
 
       allow create: if (isAdmin() && !('withdrawalReason' in request.resource.data))
         || (isMember()
             && request.resource.data.personId == me()
             && request.resource.data.personName == get(/databases/$(database)/documents/persons/$(me())).data.name
-            && request.resource.data.keys().hasOnly(['taskId', 'personId', 'personName', 'gatheringId', 'gatheringGroupId', 'gatheringPublic', 'response', 'assignedAt']))
+            && request.resource.data.keys().hasOnly(['taskId', 'personId', 'personName', 'gatheringId', 'gatheringGroupId', 'gatheringPublic', 'taskGroupId', 'response', 'assignedAt']))
         || (isMember()
             && leads(request.resource.data.nameGroupId)
             && personIn(request.resource.data.nameGroupId, request.resource.data.personId)
             && request.resource.data.personName == get(/databases/$(database)/documents/groupDirectory/$(request.resource.data.nameGroupId + '_' + request.resource.data.personId)).data.name
-            && request.resource.data.keys().hasOnly(['taskId', 'personId', 'personName', 'gatheringId', 'gatheringGroupId', 'gatheringPublic', 'nameGroupId', 'response', 'assignedAt']));
+            && request.resource.data.keys().hasOnly(['taskId', 'personId', 'personName', 'gatheringId', 'gatheringGroupId', 'gatheringPublic', 'taskGroupId', 'nameGroupId', 'response', 'assignedAt']))
+        || (isMember()
+            && request.resource.data.taskId is string
+            && request.resource.data.personId is string
+            && request.resource.data.taskGroupId is string
+            && leads(request.resource.data.taskGroupId)
+            && get(/databases/$(database)/documents/tasks/$(request.resource.data.taskId)).data.get('groupId', null) == request.resource.data.taskGroupId
+            && request.resource.data.personName == get(/databases/$(database)/documents/memberNames/$(request.resource.data.personId)).data.name
+            && request.resource.data.keys().hasOnly(['taskId', 'personId', 'personName', 'gatheringId', 'gatheringGroupId', 'gatheringPublic', 'taskGroupId', 'response', 'assignedAt']));
 
       // A reason is not stored. An administrator may remove one that is already there.
       allow update: if (isAdmin() && (

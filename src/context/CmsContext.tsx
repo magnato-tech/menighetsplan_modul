@@ -11,9 +11,10 @@ import {
   reorderPages as reorderPagesInFirestore,
 } from "../services/firestore";
 import { reportWriteError } from "../services/writeErrors";
-import { saveAddonChoice, saveGroupAudience, saveMinSideModule, saveMinSideTabOrder, subscribeAddons, subscribeMinSideModules } from "../services/addons";
+import { saveAddonChoice, saveGroupAudience, saveLeaderPersonOverviewScope, saveMinSideModule, saveMinSideTabOrder, subscribeAddons, subscribeLeaderPersonOverviewScope, subscribeMinSideModules } from "../services/addons";
 import { DEMO } from "../demo";
 import { ALL_MIN_SIDE_MODULES_ON, type GroupAudience, type MinSideModuleChoices, type MinSideModuleId, type MinSideTabId } from "../utils/minSideModules";
+import { DEFAULT_LEADER_PERSON_OVERVIEW_SCOPE, type LeaderPersonOverviewScope } from "../utils/personOverviewScope";
 import { saveSurfaces, subscribeSurfaces, type SurfacesPatch } from "../services/surfaces";
 import { addonsAsShown, type AddonChoices, type AddonId } from "../utils/addons";
 import { defaultSurfaces, type InstallationSurfaces } from "../utils/surfaces";
@@ -68,6 +69,9 @@ interface CmsContextValue {
   setGroupAudience: (audience: GroupAudience) => Promise<boolean>;
   /** Chooses the order of Min side's menu. The first part shown is where everyone comes in. */
   setMinSideTabOrder: (order: MinSideTabId[]) => Promise<boolean>;
+  /** How much of Personoversikt group leaders may see ("own_group" or "all_groups"). */
+  leaderPersonOverviewScope: LeaderPersonOverviewScope;
+  setLeaderPersonOverviewScope: (scope: LeaderPersonOverviewScope) => Promise<boolean>;
   // Every write resolves to whether it reached Firestore. A failure is already shown to the user.
   savePage: (page: Partial<CmsPage> & { id?: string }) => Promise<boolean>;
   deletePage: (pageId: string) => Promise<boolean>;
@@ -246,6 +250,21 @@ function useCmsMinSideModules(): MinSideModuleChoices {
   return modules;
 }
 
+function useCmsLeaderPersonOverviewScope(): LeaderPersonOverviewScope {
+  const [scope, setScope] = useState<LeaderPersonOverviewScope>(DEFAULT_LEADER_PERSON_OVERVIEW_SCOPE);
+
+  useEffect(
+    () =>
+      subscribeLeaderPersonOverviewScope(setScope, (error) => {
+        onListenerError("leaderPersonOverviewScope")(error);
+        setScope(DEFAULT_LEADER_PERSON_OVERVIEW_SCOPE);
+      }),
+    []
+  );
+
+  return scope;
+}
+
 function useCmsSurfaces(): { surfaces: InstallationSurfaces; surfacesState: AddonsState } {
   const [state, setState] = useState<{ surfaces: InstallationSurfaces; surfacesState: AddonsState }>({
     surfaces: defaultSurfaces(),
@@ -297,6 +316,8 @@ const writes = {
     attempt("lagre hvem gruppene vises for", () => saveGroupAudience(audience)),
   setMinSideTabOrder: (order: MinSideTabId[]) =>
     attempt("lagre rekkefølgen på menyen", () => saveMinSideTabOrder(order)),
+  setLeaderPersonOverviewScope: (scope: LeaderPersonOverviewScope) =>
+    attempt("lagre gruppeledernes tilgang i Personoversikt", () => saveLeaderPersonOverviewScope(scope)),
   savePage: (pageData: Partial<CmsPage> & { id?: string }, editorId?: string) => {
     const page = buildPageRecord(pageData, new Date(), () => newId("page"), editorId);
     return attempt("lagre siden", () => createDocument(CMS_COLLECTIONS.PAGES, page));
@@ -387,6 +408,7 @@ export const CmsProvider: React.FC<{ children: React.ReactNode; publicPagesOnly?
   const storedMinSideModules = useCmsMinSideModules();
   // The demo is one database shared by everyone who looks at it, and its Min side is whole
   const minSideModules = DEMO ? ALL_MIN_SIDE_MODULES_ON : storedMinSideModules;
+  const leaderPersonOverviewScope = useCmsLeaderPersonOverviewScope();
   const { surfaces, surfacesState } = useCmsSurfaces();
   const contentReady = pagesAnswered && newsAnswered;
   const value: CmsContextValue = useMemo(
@@ -401,6 +423,7 @@ export const CmsProvider: React.FC<{ children: React.ReactNode; publicPagesOnly?
       addons,
       addonsState,
       minSideModules,
+      leaderPersonOverviewScope,
       surfaces,
       surfacesState,
       saveSurfaces: (patch) => attempt("lagre flatene", () => saveSurfaces(patch)),
@@ -550,7 +573,7 @@ export const CmsProvider: React.FC<{ children: React.ReactNode; publicPagesOnly?
       getNewsById: (id: string) => news.find((n) => n.id === id),
       getNewsBySlug: (slug: string) => news.find((n) => n.slug.toLowerCase() === slug.toLowerCase()),
     }),
-    [pages, news, sermons, staff, media, settings, contentReady, addons, addonsState, minSideModules, surfaces, surfacesState, editorId]
+    [pages, news, sermons, staff, media, settings, contentReady, addons, addonsState, minSideModules, leaderPersonOverviewScope, surfaces, surfacesState, editorId]
   );
 
   return <CmsContext.Provider value={value}>{children}</CmsContext.Provider>;
@@ -561,3 +584,6 @@ export const useCms = () => {
   if (!context) throw new Error("useCms must be used within a CmsProvider");
   return context;
 };
+
+/** Optional read for components rendered outside a CMS provider (e.g. isolated unit tests). */
+export const useOptionalCms = () => useContext(CmsContext);

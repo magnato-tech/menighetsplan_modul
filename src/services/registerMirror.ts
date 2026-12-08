@@ -5,12 +5,13 @@ import {
   GROUP_DIRECTORY_COLLECTION,
   GROUP_LEADER_EMAILS_COLLECTION,
   LOGINS_COLLECTION,
+  MEMBER_NAMES_COLLECTION,
   PUBLIC_GROUP_CARDS_COLLECTION,
   PUBLIC_PROFILES_COLLECTION,
 } from "../data/collections";
 import { db, handleFirestoreError, OperationType } from "../firebase";
 import type { MemberProposal, Person } from "../types";
-import type { AssignmentAccess, GatheringReader, GroupDirectoryCard, GroupLeaderEmail, PublicGroupCard } from "../utils/groupAccess";
+import type { AssignmentAccess, GatheringReader, GroupDirectoryCard, GroupLeaderEmail, MemberNameCard, PublicGroupCard } from "../utils/groupAccess";
 import { chunk } from "../utils/chunk";
 import { sanitizeForFirestore } from "../utils/firestoreData";
 import { loginIdOf, loginRoleOf, type Login } from "../utils/logins";
@@ -106,6 +107,14 @@ export function subscribeGroupLeaderEmails(onChange: (cards: GroupLeaderEmail[],
   );
 }
 
+export function subscribeMemberNames(onChange: (cards: MemberNameCard[], settled: Settled) => void): () => void {
+  return subscribePlain(MEMBER_NAMES_COLLECTION, onChange, (id, data) =>
+    typeof data.personId === "string" && typeof data.name === "string" && data.name.trim() !== ""
+      ? { id, personId: data.personId, name: data.name }
+      : null
+  );
+}
+
 export function subscribePublicGroupCards(onChange: (cards: PublicGroupCard[], settled: Settled) => void): () => void {
   return subscribePlain(PUBLIC_GROUP_CARDS_COLLECTION, onChange, (id, data) => {
     if (typeof data.name !== "string" || data.isPublic !== true || typeof data.memberCount !== "number") return null;
@@ -151,6 +160,7 @@ function subscribePlain<T extends { id: string }>(
 
 export const storeGroupDirectoryChanges = (changes: MirrorChanges<GroupDirectoryCard>): Promise<void> => store(GROUP_DIRECTORY_COLLECTION, changes);
 export const storeGroupLeaderEmailChanges = (changes: MirrorChanges<GroupLeaderEmail>): Promise<void> => store(GROUP_LEADER_EMAILS_COLLECTION, changes);
+export const storeMemberNameChanges = (changes: MirrorChanges<MemberNameCard>): Promise<void> => store(MEMBER_NAMES_COLLECTION, changes);
 export const storePublicGroupCardChanges = (changes: MirrorChanges<PublicGroupCard>): Promise<void> => store(PUBLIC_GROUP_CARDS_COLLECTION, changes);
 export const storeGatheringReaderChanges = (changes: MirrorChanges<GatheringReader>): Promise<void> => store(GATHERING_READERS_COLLECTION, changes);
 

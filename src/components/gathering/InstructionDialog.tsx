@@ -6,11 +6,11 @@ import { studioTabUrl } from "../../pages/admin/studio";
 import { MIN_SIDE_DIALOG_OVERLAY, MIN_SIDE_DIALOG_PANEL } from "../../utils/minSideFrame";
 
 interface InstructionDialogProps {
-  detail: GatheringDetail;
+  detail?: GatheringDetail;
   /** What the dialog was opened for. */
   task: InstructionTarget;
-  canAdminister: boolean;
-  showToast: (text: string) => void;
+  canAdminister?: boolean;
+  showToast?: (text: string) => void;
   onClose: () => void;
 }
 

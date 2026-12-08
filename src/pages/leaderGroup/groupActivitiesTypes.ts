@@ -20,7 +20,9 @@ export type QuickAssignFn = (taskId: string, personId: string, personName: strin
 // What the gathering cards and their task rows need from GroupActivities
 export interface GroupActivityActions {
   hasLeaderAccess: boolean;
+  group?: LeaderGroupDetail["group"];
   members: GroupMember[];
+  congregationPeople?: readonly { id: string; name: string }[];
   quickAssignTaskId: string | null;
   onToggleQuickAssign: (taskId: string) => void;
   sameDayOf: SameDayOf;

@@ -1,6 +1,7 @@
 import type { Assignment, Gathering, Task, VolunteerRole } from "../types";
 import { leadsGroup, type GroupRoles } from "./groups";
 import { isOpenCommunityGathering, isWorshipService } from "./gatherings";
+import { countSlots } from "./staffing";
 
 // Who does what at the next worship services, as Min side shows it to everyone in the register.
 // Only those who have accepted are named, the same rule as the run sheet («Kjøreplan»).
@@ -107,4 +108,137 @@ export function worshipServiceActions(input: WorshipServiceActionsInput): Worshi
     ? `/leder/samling/${gathering.id}?fra=kjoreplan`
     : null;
   return { runSheet: hasTaskThatDay || leads || isAdmin, planningPath };
+}
+
+export const WORSHIP_ROLE_GROUPS: Record<string, readonly string[]> = {
+  Program: ["Møteleder", "Taler", "Lovsang", "Barnekirke", "Forbønn"],
+  Teknikk: ["Lyd", "Rigging", "Bilde"],
+  Praktisk: ["Møtevert", "Kjøkken", "Pynting", "Baking"],
+};
+
+export const WORSHIP_OTHER_GROUP = "Annet";
+
+const worshipRoleKey = (role: string) => role.trim().toLocaleLowerCase("nb");
+
+/** Groups worship roles under Program, Teknikk, Praktisk, and Annet, omitting empty sections. */
+export function groupByWorshipSection<T>(
+  items: readonly T[],
+  roleOf: (item: T) => string
+): { title: string; items: T[] }[] {
+  const listed = new Set(Object.values(WORSHIP_ROLE_GROUPS).flat().map(worshipRoleKey));
+  const sections = Object.entries(WORSHIP_ROLE_GROUPS).map(([title, roles]) => ({
+    title,
+    items: roles.flatMap((role) => items.filter((item) => worshipRoleKey(roleOf(item)) === worshipRoleKey(role))),
+  }));
+  sections.push({
+    title: WORSHIP_OTHER_GROUP,
+    items: items.filter((item) => !listed.has(worshipRoleKey(roleOf(item)))),
+  });
+  return sections.filter((section) => section.items.length > 0);
+}
+
+export interface GatheringMultiTaskPerson {
+  personId: string;
+  name: string;
+  count: number;
+  roles: string[];
+}
+
+export interface GatheringMultiTasksResult {
+  countOf: Map<string, number>;
+  rolesOf: Map<string, string[]>;
+  multiPeople: GatheringMultiTaskPerson[];
+}
+
+/**
+ * Counts how many distinct live tasks each person holds on one gathering,
+ * returning per-person counts, role names, and everyone with 2+ tasks.
+ */
+export function gatheringMultiTasks(
+  tasks: readonly Task[],
+  assignments: readonly Assignment[],
+  volunteerRoles: readonly VolunteerRole[],
+  resolveName: (personId: string) => string | undefined,
+  options: { confirmedOnly?: boolean } = {}
+): GatheringMultiTasksResult {
+  const roleNameById = new Map(volunteerRoles.map((r) => [r.id, r.name]));
+  const taskById = new Map<string, { role: string }>();
+  for (const task of tasks) {
+    if (task.status === "cancelled") continue;
+    const role = (task.volunteerRoleId && roleNameById.get(task.volunteerRoleId)) || task.title;
+    taskById.set(task.id, { role });
+  }
+
+  const seenTasks = new Map<string, Set<string>>();
+  const rolesByPerson = new Map<string, string[]>();
+  const nameByPerson = new Map<string, string>();
+
+  for (const assignment of assignments) {
+    const taskInfo = taskById.get(assignment.taskId);
+    if (!taskInfo) continue;
+    const isActive = options.confirmedOnly
+      ? assignment.response === "confirmed"
+      : assignment.response === "confirmed" || assignment.response === "pending";
+    if (!isActive) continue;
+
+    const taskSet = seenTasks.get(assignment.personId) ?? new Set<string>();
+    if (taskSet.has(assignment.taskId)) continue;
+    taskSet.add(assignment.taskId);
+    seenTasks.set(assignment.personId, taskSet);
+
+    const list = rolesByPerson.get(assignment.personId) ?? [];
+    list.push(taskInfo.role);
+    rolesByPerson.set(assignment.personId, list);
+
+    if (!nameByPerson.has(assignment.personId)) {
+      const resolved = resolveName(assignment.personId) ?? assignment.personName;
+      if (resolved) nameByPerson.set(assignment.personId, resolved);
+    }
+  }
+
+  const countOf = new Map<string, number>();
+  const multiPeople: GatheringMultiTaskPerson[] = [];
+
+  for (const [personId, taskSet] of seenTasks) {
+    const count = taskSet.size;
+    countOf.set(personId, count);
+    if (count >= 2) {
+      multiPeople.push({
+        personId,
+        name: nameByPerson.get(personId) ?? "Ukjent",
+        count,
+        roles: rolesByPerson.get(personId) ?? [],
+      });
+    }
+  }
+
+  multiPeople.sort((a, b) => b.count - a.count || a.name.localeCompare(b.name, "nb"));
+
+  return { countOf, rolesOf: rolesByPerson, multiPeople };
+}
+
+/**
+ * Red staffing indicator for a worship service: true only when the group leader
+ * has at least one non-cancelled task in a group they lead that has an unfilled slot
+ * or an acute/active withdrawal (withdrawn assignment while confirmed < needed).
+ */
+export function worshipLeaderNeedsAttention(
+  gathering: Pick<Gathering, "id" | "cancelled">,
+  tasks: readonly Task[],
+  assignments: readonly Assignment[],
+  ledGroupIds: ReadonlySet<string>
+): boolean {
+  if (gathering.cancelled || ledGroupIds.size === 0) return false;
+  for (const task of tasks) {
+    if (task.gatheringId !== gathering.id || task.status === "cancelled") continue;
+    if (!task.groupId || !ledGroupIds.has(task.groupId)) continue;
+    const taskAssignments = assignments.filter((a) => a.taskId === task.id);
+    if (taskAssignments.length === 0 && (task.status === "confirmed" || task.status === "assigned")) {
+      continue;
+    }
+    const { needed, confirmed, free } = countSlots(task, taskAssignments);
+    const hasWithdrawn = taskAssignments.some((a) => a.response === "withdrawn");
+    if (free > 0 || (hasWithdrawn && confirmed < needed)) return true;
+  }
+  return false;
 }

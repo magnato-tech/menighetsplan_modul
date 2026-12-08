@@ -75,6 +75,7 @@ import {
   LazyNewsTab,
 
   LazyPersonsTab,
+  LazyPersonOverviewTab,
   LazyMembershipApplicationsTab,
 
   LazyRolesTab,
@@ -697,6 +698,10 @@ function AdminStudioContent() {
 
           <LazyPersonsTab studio={studio} showFeedback={showFeedback} />
 
+        </StudioTabPanel>
+
+        <StudioTabPanel tab="personoversikt" activeTab={activeTab} visited={mayShow("personoversikt")}>
+          <LazyPersonOverviewTab showFeedback={showFeedback} />
         </StudioTabPanel>
 
 

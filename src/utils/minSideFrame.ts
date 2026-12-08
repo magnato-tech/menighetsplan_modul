@@ -21,10 +21,10 @@ export function minSideFrameClass(width: MinSideFrameWidth = "wide", bottomNavRo
 }
 
 /**
- * Cards side by side as the screen grows: one column on a phone, two on a tablet, three on a PC.
- * For the lists of cards on Min side (the groups, the worship services).
+ * One column on phone, tablet, and narrow PC windows so cards (Kjøreplan/Bemanning, groups) keep
+ * readable width; two columns from xl (1280px+) where each column keeps comfortable width.
  */
-export const MIN_SIDE_CARD_GRID = "grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3 items-start";
+export const MIN_SIDE_CARD_GRID = "grid gap-3 xl:grid-cols-2 items-start";
 
 /** One column of cards that is not stretched on a PC: it keeps the width of a tablet (Mine oppgaver). */
 export const MIN_SIDE_LIST_COLUMN = "space-y-4 lg:max-w-2xl";

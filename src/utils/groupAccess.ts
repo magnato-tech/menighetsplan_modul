@@ -30,6 +30,13 @@ export interface GroupLeaderEmail {
   email: string;
 }
 
+/** Minimal name-only card for congregation-wide substitute lookup by group leaders. */
+export interface MemberNameCard {
+  id: string;
+  personId: string;
+  name: string;
+}
+
 /**
  * A group as the website may show it. Person ids on it are only people who already have a
  * public profile. The private member list stays on the group document.
@@ -86,6 +93,17 @@ export function groupLeaderEmailsOf(persons: readonly Person[], groups: readonly
       if (!email) continue;
       cards.push({ id: groupCardId(group.id, personId), groupId: group.id, personId, email });
     }
+  }
+  return byId(cards);
+}
+
+/** One name-only card per person in the congregation register, for substitute lookup by group leaders. */
+export function memberNamesOf(persons: readonly Person[]): MemberNameCard[] {
+  const cards: MemberNameCard[] = [];
+  for (const person of persons) {
+    const name = person.name?.trim();
+    if (!name) continue;
+    cards.push({ id: person.id, personId: person.id, name });
   }
   return byId(cards);
 }

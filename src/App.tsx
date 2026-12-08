@@ -75,6 +75,9 @@ const LeaderGroupDetailPage = lazy(() =>
 const LeaderGatheringDetailPage = lazy(() =>
   import("./pages/LeaderGatheringDetailPage").then((m) => ({ default: m.LeaderGatheringDetailPage }))
 );
+const LeaderPersonOverviewPage = lazy(() =>
+  import("./pages/LeaderPersonOverviewPage").then((m) => ({ default: m.LeaderPersonOverviewPage }))
+);
 const GatheringRunSheetPage = lazy(() =>
   import("./pages/GatheringRunSheetPage").then((m) => ({ default: m.GatheringRunSheetPage }))
 );
@@ -85,6 +88,25 @@ const SignInPage = lazy(() => import("./pages/SignInPage").then((m) => ({ defaul
 const UnsubscribePage = lazy(() => import("./pages/UnsubscribePage").then((m) => ({ default: m.UnsubscribePage })));
 const LoginLinkPage = lazy(() => import("./pages/LoginLinkPage").then((m) => ({ default: m.LoginLinkPage })));
 const InfoScreenPage = lazy(() => import("./pages/InfoScreenPage"));
+const GroupLeaderDemoPlayer = lazy(() =>
+  import("./dev/GroupLeaderDemoPlayer").then((m) => ({ default: m.GroupLeaderDemoPlayer }))
+);
+
+function DevDemoMount() {
+  const { search } = useLocation();
+  const params = new URLSearchParams(search);
+  const requested = params.get("demo") === "gruppeleder";
+  if (requested) {
+    sessionStorage.setItem("mp_demo_gruppeleder", "1");
+  }
+  const active = requested || sessionStorage.getItem("mp_demo_gruppeleder") === "1";
+  if (!active) return null;
+  return (
+    <Suspense fallback={null}>
+      <GroupLeaderDemoPlayer />
+    </Suspense>
+  );
+}
 function LazyRouteFallback() {
   return <p className="p-6 text-sm text-slate-500">Laster…</p>;
 }
@@ -284,6 +306,7 @@ function AppContent() {
                 <Route path="/leder" element={<Navigate to={isOn("grupper") ? "/minside?view=grupper" : "/minside"} replace />} />
                 <Route path="/leder/gruppe/:groupId" element={<OldLeaderGroupRoute />} />
                 <Route path="/leder/samling/:gatheringId" element={<LeaderGatheringDetailPage />} />
+                <Route path="/leder/personoversikt" element={<LeaderPersonOverviewPage />} />
                 <Route path="/oppgave/:taskId" element={isOn("tjeneste") ? <TaskDetailPage /> : <Navigate to="/minside" replace />} />
                 <Route path="/gruppe/:groupId" element={<GroupPageRoute>{() => <LeaderGroupDetailPage />}</GroupPageRoute>} />
                 <Route path="/samling/:gatheringId" element={<GatheringRunSheetPage />} />
@@ -391,6 +414,7 @@ export default function App() {
             <AppContent />
           </DemoFrame>
           <WriteErrorBanner />
+          <DevDemoMount />
         </DataProviders>
       </ConfirmProvider>
     </BrowserRouter>

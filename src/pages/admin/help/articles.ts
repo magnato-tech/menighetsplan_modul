@@ -806,6 +806,23 @@ const utleie: HelpArticle = {
   utenBilde: true,
 };
 
+const personoversikt: HelpArticle = {
+  id: "personoversikt",
+  title: "Personoversikt",
+  hvor: "Planlegging → Personoversikt",
+  intro: "Samlet oversikt over alle kommende oppgaver for hver enkelt person gjennom hele semesteret og videre frem i tid.",
+  steg: [
+    "Velg en person i listen til venstre for å se alle kommende gudstjenester, arrangementer og oppgaver i kronologisk rekkefølge.",
+    "Bruk søket eller filtrene **Ingen oppgaver**, **Flere samme dag** og **Forespurte** for å se hvordan oppgavene fordeler seg.",
+    "Trykk **Åpne samling** på en oppgave for å gå til samlingen, eller **Personkort** for å åpne personen.",
+    "Velg mellom **Kun egen gruppe** og **Alle grupper** under Gruppeledernes innsyn for å styre hva gruppelederne kan se på sin side.",
+  ],
+  godt: "Gruppeledere som får innsyn i **Alle grupper**, kan se oppgaveplanen på tvers av menigheten uten å få redigeringsrett i andre grupper.",
+  seOgsa: ["personer", "bemanning", "grupper"],
+  tabs: ["personoversikt"],
+  utenBilde: true,
+};
+
 const flater: HelpArticle = {
   id: "flater",
   title: "Flater i løsningen",
@@ -866,6 +883,7 @@ export const helpSections: HelpSection[] = [
       { kind: "article", article: oppgaver },
       { kind: "article", article: grupper },
       { kind: "article", article: personer },
+      { kind: "article", article: personoversikt },
       { kind: "article", article: medlemskap },
       { kind: "article", article: maler },
       { kind: "article", article: semesterplan },

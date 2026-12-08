@@ -29,10 +29,10 @@ export const GroupActivitiesGatheringCard: React.FC<GroupActivitiesGatheringCard
   return (
     <div
       id={`group-gathering-card-${gathering.id}`}
-      className={`bg-white rounded-xl border border-slate-200 border-l-4 ${stripe} overflow-hidden`}
+      className={`bg-white rounded-xl border border-slate-200 border-l-4 ${stripe} ${isExpanded ? "" : "overflow-hidden"}`}
     >
       {/* Header row */}
-      <div className="flex items-center gap-2 bg-slate-50 px-2 py-2">
+      <div className={`flex items-center gap-2 bg-slate-50 px-2 py-2 ${isExpanded ? "rounded-t-xl" : "rounded-xl"}`}>
         {hasTasks ? (
           <button
             type="button"

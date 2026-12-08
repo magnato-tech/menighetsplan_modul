@@ -54,9 +54,9 @@ import {
 } from "../services/firestore";
 import { signOut as signOutOfAccount, subscribeAccount } from "../services/auth";
 import { isInGroup, leadsGroup } from "../utils/groups";
-import { groupFromPublicCard, personFromCard, type GroupDirectoryCard, type GroupLeaderEmail, type PublicGroupCard } from "../utils/groupAccess";
+import { groupFromPublicCard, personFromCard, type GroupDirectoryCard, type GroupLeaderEmail, type MemberNameCard, type PublicGroupCard } from "../utils/groupAccess";
 import { mayStandIn, sessionOf, sessionOfLogin, standInSession, type AccountState, type LoginState, type Session } from "../utils/session";
-import { readOwnLogin, subscribePublicGroupCards, subscribePublicProfiles } from "../services/registerMirror";
+import { readOwnLogin, subscribeMemberNames, subscribePublicGroupCards, subscribePublicProfiles } from "../services/registerMirror";
 import { useRegisterMirror } from "../hooks/useRegisterMirror";
 import { useLeadersAsMembers } from "../hooks/useLeadersAsMembers";
 import { DEMO } from "../demo";
@@ -94,6 +94,8 @@ export interface FirebaseDataContextType {
   /** Whether the events have arrived. Until then nothing can be said to be over, or missing. */
   gatheringsReady: boolean;
   allPersons: Person[];
+  /** Name-only congregation list for substitute search (full register for admin/dev, memberNames mirror for leaders). */
+  congregationNames: MemberNameCard[];
   /** Whether this browser holds the whole register. A member in a closed database does not. */
   hasFullRegister: boolean;
   groups: Group[];
@@ -254,6 +256,7 @@ export const FirebaseDataProvider: React.FC<FirebaseDataProviderProps> = ({ chil
   const [publicCards, setPublicCards] = useState<PublicGroupCard[]>([]);
   const [directoryCards, setDirectoryCards] = useState<GroupDirectoryCard[]>([]);
   const [leaderEmails, setLeaderEmails] = useState<GroupLeaderEmail[]>([]);
+  const [memberNameCards, setMemberNameCards] = useState<MemberNameCard[]>([]);
   const [watchedGatheringIds, setWatchedGatheringIds] = useState<string[]>([]);
   const [standInId, setStandInId] = useState<string | null>(storedStandIn);
 
@@ -446,6 +449,7 @@ export const FirebaseDataProvider: React.FC<FirebaseDataProviderProps> = ({ chil
     if (!memberId) {
       setDirectoryCards([]);
       setLeaderEmails([]);
+      setMemberNameCards([]);
       return;
     }
     const stops: (() => void)[] = [];
@@ -470,7 +474,12 @@ export const FirebaseDataProvider: React.FC<FirebaseDataProviderProps> = ({ chil
         })
       );
     }
-    if (ledGroupIds.length === 0) setLeaderEmails([]);
+    if (ledGroupIds.length === 0) {
+      setLeaderEmails([]);
+      setMemberNameCards([]);
+    } else {
+      stops.push(subscribeMemberNames((list) => setMemberNameCards(list)));
+    }
     return () => stops.forEach((stop) => stop());
   }, [memberId, myGroupIds.join("|"), ledGroupIds.join("|")]);
 
@@ -631,10 +640,24 @@ export const FirebaseDataProvider: React.FC<FirebaseDataProviderProps> = ({ chil
           const email = leaderEmails.find((item) => item.personId === personId && ledGroupIds.includes(item.groupId))?.email;
           return personFromCard(card, email);
         }
-        return visiblePersons.find((person) => person.id === personId);
+        const visibleMatch = visiblePersons.find((person) => person.id === personId);
+        if (visibleMatch) return visibleMatch;
+        const nameCard = memberNameCards.find((item) => item.personId === personId);
+        return nameCard ? { id: nameCard.personId, name: nameCard.name, globalRole: "member" as const } : undefined;
       },
     }),
-    [persons, ownPerson, fullRegister, directoryCards, leaderEmails, ledGroupIds, visiblePersons]
+    [persons, ownPerson, fullRegister, directoryCards, leaderEmails, ledGroupIds, visiblePersons, memberNameCards]
+  );
+
+  const congregationNames = useMemo(
+    () =>
+      (fullRegister
+        ? persons.filter((p) => p.name?.trim()).map((p) => ({ id: p.id, personId: p.id, name: p.name }))
+        : memberNameCards
+      )
+        .slice()
+        .sort((a, b) => a.name.localeCompare(b.name, "nb")),
+    [fullRegister, persons, memberNameCards]
   );
 
   const groupLookups = useMemo(
@@ -857,6 +880,7 @@ export const FirebaseDataProvider: React.FC<FirebaseDataProviderProps> = ({ chil
           (personId === currentUser.id ? currentUser.name : undefined) ||
           visiblePersons.find((person) => person.id === personId)?.name ||
           directoryCards.find((card) => card.personId === personId)?.name ||
+          memberNameCards.find((card) => card.personId === personId)?.name ||
           "";
         const nameGroup = visibleGroups.find((group) => personId !== currentUser.id && leadsGroup(group, currentUser.id) && isInGroup(group, personId));
         const place = task && gathering && personName
@@ -864,6 +888,7 @@ export const FirebaseDataProvider: React.FC<FirebaseDataProviderProps> = ({ chil
               personName,
               gatheringId: gathering.id,
               gatheringGroupId: gathering.groupId,
+              ...(task.groupId ? { taskGroupId: task.groupId } : {}),
               gatheringPublic: gathering.isPublic === true,
               ...(nameGroup ? { nameGroupId: nameGroup.id } : {}),
             }
@@ -934,6 +959,7 @@ export const FirebaseDataProvider: React.FC<FirebaseDataProviderProps> = ({ chil
       registerReady,
       gatheringsReady,
       allPersons: visiblePersons,
+      congregationNames,
       hasFullRegister: fullRegister,
       groups: visibleGroups,
       watchGatheringAssignments,
@@ -966,6 +992,7 @@ export const FirebaseDataProvider: React.FC<FirebaseDataProviderProps> = ({ chil
       registerReady,
       gatheringsReady,
       visiblePersons,
+      congregationNames,
       fullRegister,
       visibleGroups,
       watchGatheringAssignments,

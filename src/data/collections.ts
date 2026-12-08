@@ -64,6 +64,7 @@ export const PUBLIC_PROFILES_COLLECTION = "publicProfiles";
  */
 export const GROUP_DIRECTORY_COLLECTION = "groupDirectory";
 export const GROUP_LEADER_EMAILS_COLLECTION = "groupLeaderEmails";
+export const MEMBER_NAMES_COLLECTION = "memberNames";
 export const PUBLIC_GROUP_CARDS_COLLECTION = "publicGroupCards";
 export const GATHERING_READERS_COLLECTION = "gatheringReaders";
 

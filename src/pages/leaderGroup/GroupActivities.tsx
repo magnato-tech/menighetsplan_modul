@@ -16,7 +16,7 @@ interface GroupActivitiesProps {
 }
 
 export const GroupActivities: React.FC<GroupActivitiesProps> = ({ detail, showToast }) => {
-  const { hasLeaderAccess, members, group, groupGatherings, dayLoads, assignTaskToPerson, undistributedTasks, takeTask, giveTaskBack, canGiveBack, volunteerRoles } = detail;
+  const { hasLeaderAccess, members, congregationNames, group, groupGatherings, dayLoads, assignTaskToPerson, undistributedTasks, takeTask, giveTaskBack, canGiveBack, volunteerRoles } = detail;
   const navigate = useNavigate();
   const confirm = useConfirm();
 
@@ -158,9 +158,16 @@ export const GroupActivities: React.FC<GroupActivitiesProps> = ({ detail, showTo
   const openGathering = (gatheringId: string) => navigate(`/leder/samling/${gatheringId}`);
 
   // Everything the cards and their task rows need
+  const congregationPeople = useMemo(
+    () => (congregationNames ?? []).map((item) => ({ id: item.personId, name: item.name })),
+    [congregationNames]
+  );
+
   const actions: GroupActivityActions = {
     hasLeaderAccess,
+    group,
     members,
+    congregationPeople,
     quickAssignTaskId,
     onToggleQuickAssign: toggleQuickAssign,
     sameDayOf,

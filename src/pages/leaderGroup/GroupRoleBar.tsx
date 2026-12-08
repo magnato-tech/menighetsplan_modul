@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { LeaderGroupDetail } from "./leaderGroupDetail";
 import {
   ArrowLeft,
+  Users,
 } from "lucide-react";
 
 interface GroupRoleBarProps {
@@ -33,7 +34,19 @@ export const GroupRoleBar: React.FC<GroupRoleBarProps> = ({ detail }) => {
           <span>Min side</span>
         </Link>
       )}
-      <GroupRoleBadge detail={detail} />
+      <div className="flex items-center gap-2">
+        {hasLeaderAccess && (
+          <Link
+            to="/leder/personoversikt"
+            id="btn-leader-person-overview"
+            className="text-xs font-semibold text-indigo-700 hover:text-indigo-900 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 px-2.5 py-1 rounded-lg inline-flex items-center gap-1 transition-colors"
+          >
+            <Users className="w-3.5 h-3.5" aria-hidden="true" />
+            <span>Personoversikt</span>
+          </Link>
+        )}
+        <GroupRoleBadge detail={detail} />
+      </div>
     </div>
   );
 };
