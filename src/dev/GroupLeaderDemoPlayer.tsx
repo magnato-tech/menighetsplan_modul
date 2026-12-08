@@ -1,7 +1,8 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useFirebase } from "../context/FirebaseDataContext";
-import type { Group, Person } from "../types";
+import { DEMO } from "../demo";
+import type { Gathering, Group, Person, Task } from "../types";
 import { demoDoors } from "../utils/demoDoor";
 import { leadsGroup } from "../utils/groups";
 import { upcomingWorshipServices } from "../utils/worshipPlan";
@@ -158,6 +159,27 @@ function resolveLeaderContext(fb: {
   return { leader: fallbackLeader, ledGroup: fallbackGroup };
 }
 
+function pickDemoWorshipService(
+  gatherings: readonly Gathering[],
+  tasks: readonly Task[],
+  ledGroupIds: ReadonlySet<string>
+): Gathering | undefined {
+  const worshipList = upcomingWorshipServices(gatherings, Date.now(), 6);
+  const hasProgram = (g: Gathering) => (g.programSchedule?.length ?? 0) > 0;
+  const hasLedTask = (g: Gathering) =>
+    tasks.some((t) => t.gatheringId === g.id && t.status !== "cancelled" && t.groupId && ledGroupIds.has(t.groupId));
+  const hasAnyTask = (g: Gathering) =>
+    tasks.some((t) => t.gatheringId === g.id && t.status !== "cancelled");
+
+  return (
+    worshipList.find((g) => hasProgram(g) && hasLedTask(g)) ??
+    worshipList.find((g) => hasProgram(g) && hasAnyTask(g)) ??
+    worshipList.find((g) => hasProgram(g)) ??
+    worshipList.find((g) => hasLedTask(g)) ??
+    worshipList[0]
+  );
+}
+
 export const GroupLeaderDemoPlayer: React.FC = () => {
   const location = useLocation();
   const navigate = useNavigate();
@@ -308,8 +330,12 @@ export const GroupLeaderDemoPlayer: React.FC = () => {
     };
 
     const prepareSection = async () => {
-      const { ledGroup } = await ensureLeaderSignedIn();
+      const { leaderId, ledGroup } = await ensureLeaderSignedIn();
       if (isStale()) return;
+      const fb = firebaseRef.current;
+      const ledGroupIds = new Set(
+        leaderId ? fb.groups.filter((g) => leadsGroup(g, leaderId)).map((g) => g.id) : []
+      );
 
       if (step === 1) {
         if (pathRef.current !== "/minside") navigateRef.current("/minside");
@@ -345,20 +371,31 @@ export const GroupLeaderDemoPlayer: React.FC = () => {
           return;
         }
 
-        const firstServiceBtn = await pollForVisible(() =>
-          document.querySelector('button[aria-controls^="gudstjeneste-"]')
-        );
+        const chosenService = pickDemoWorshipService(fb.gatherings, fb.tasks, ledGroupIds);
+        const chosenSelector = chosenService
+          ? `button[aria-controls="gudstjeneste-${chosenService.id}"]`
+          : 'button[aria-controls^="gudstjeneste-"]';
+        const serviceBtn =
+          (await pollForVisible(chosenSelector, 2000)) ??
+          (await pollForVisible('button[aria-controls^="gudstjeneste-"]', 1500));
         if (isStale()) return;
-        if (firstServiceBtn && firstServiceBtn.getAttribute("aria-expanded") !== "true") {
-          firstServiceBtn.click();
+        listEl?.querySelectorAll<HTMLButtonElement>('button[aria-expanded="true"]').forEach((btn) => {
+          if (btn !== serviceBtn) btn.click();
+        });
+        if (serviceBtn && serviceBtn.getAttribute("aria-expanded") !== "true") {
+          serviceBtn.click();
           await sleepTick(120);
         }
+
+        const serviceIdAttr = serviceBtn?.getAttribute("aria-controls")?.replace(/^gudstjeneste-/, "");
+        const kjoreplanSelector = serviceIdAttr ? `#inline-kjoreplan-${serviceIdAttr}` : '[id^="inline-kjoreplan-"]';
+        const staffingSelector = serviceIdAttr ? `#inline-staffing-${serviceIdAttr}` : '[id^="inline-staffing-"]';
 
         if (step === 3) {
           const kjoreplanBtn = await pollForVisible("#btn-worship-view-kjoreplan", 2500);
           if (isStale()) return;
           kjoreplanBtn?.click();
-          const kjoreplanEl = await pollForVisible('[id^="inline-kjoreplan-"]', 2500);
+          const kjoreplanEl = await pollForVisible(kjoreplanSelector, 2500);
           if (!isStale()) showSpotlightOn(kjoreplanEl, section.callout);
           return;
         }
@@ -366,7 +403,7 @@ export const GroupLeaderDemoPlayer: React.FC = () => {
         const bemanningBtn = await pollForVisible("#btn-worship-view-bemanning", 2500);
         if (isStale()) return;
         bemanningBtn?.click();
-        const staffingEl = await pollForVisible('[id^="inline-staffing-"]', 2500);
+        const staffingEl = await pollForVisible(staffingSelector, 2500);
         if (!isStale()) showSpotlightOn(staffingEl, section.callout);
         return;
       }
@@ -477,14 +514,10 @@ export const GroupLeaderDemoPlayer: React.FC = () => {
   const { leader: resolvedLeader, ledGroup: resolvedLedGroup } = resolveLeaderContext(firebase);
 
   const triggerSubstitutePreview = () => {
-    const { gatherings, tasks, groups, allPersons } = firebaseRef.current;
+    const { gatherings, tasks, groups, allPersons, congregationNames } = firebaseRef.current;
     const leaderId = resolvedLeader?.id ?? firebaseRef.current.currentUser.id;
     const ledGroupIds = new Set(groups.filter((g) => leadsGroup(g, leaderId)).map((g) => g.id));
-    const worshipList = upcomingWorshipServices(gatherings, Date.now(), 6);
-    const service =
-      worshipList.find((g) =>
-        tasks.some((t) => t.gatheringId === g.id && t.status !== "cancelled" && t.groupId && ledGroupIds.has(t.groupId))
-      ) ?? worshipList[0];
+    const service = pickDemoWorshipService(gatherings, tasks, ledGroupIds);
     const targetTask = service
       ? tasks.find(
           (t) => t.gatheringId === service.id && t.status !== "cancelled" && resolvedLedGroup && t.groupId === resolvedLedGroup.id
@@ -501,7 +534,11 @@ export const GroupLeaderDemoPlayer: React.FC = () => {
     const groupIds = new Set(
       taskGroup ? [...taskGroup.memberIds, ...taskGroup.leaderIds, ...(taskGroup.deputyLeaderIds ?? [])] : []
     );
-    const substitute = allPersons.find((p) => !groupIds.has(p.id) && p.name.trim() !== "") ?? allPersons[0];
+    const pool =
+      congregationNames && congregationNames.length > 0
+        ? congregationNames.map((c) => ({ id: c.personId, name: c.name }))
+        : allPersons;
+    const substitute = pool.find((p) => !groupIds.has(p.id) && p.name.trim() !== "") ?? pool[0];
     input.focus();
     if (substitute) setNativeInputValue(input, substitute.name);
   };
@@ -569,6 +606,11 @@ export const GroupLeaderDemoPlayer: React.FC = () => {
     fontWeight: 600,
     cursor: "pointer",
   };
+
+  // In real congregations, keep the walkthrough hidden until sign-in completes
+  if (!firebase.standInAs && firebase.session.status !== "member") {
+    return null;
+  }
 
   if (hidden) {
     return (
@@ -775,7 +817,7 @@ export const GroupLeaderDemoPlayer: React.FC = () => {
                   Vis vikar-søk
                 </button>
               )}
-              {step === 8 && (
+              {(Boolean(DEMO) || import.meta.env.DEV) && step === 8 && (
                 <button
                   type="button"
                   id="btn-demo-preview-proposal"
