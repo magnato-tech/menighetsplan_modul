@@ -8,6 +8,7 @@ import {
   gatheringReadersOf,
   groupDirectoryOf,
   groupLeaderEmailsOf,
+  memberNamesOf,
   personFromCard,
   publicGroupCardsOf,
   visibleGroupPeople,
@@ -111,6 +112,18 @@ describe("Gruppekatalog", () => {
     const asLeader = visibleGroupPeople(lyd, false, [], cards, emails, "kari");
     expect(asLeader.find((person) => person.id === "ola")?.email).toBe("ola@example.com");
     expect(personFromCard(cards[0]).globalRole).toBe("member");
+  });
+
+  test("navneliste for vikar-søk inneholder kun personId og navn", () => {
+    const names = memberNamesOf([ola, kari, liv]);
+    expect(names).toEqual([
+      { id: "kari", personId: "kari", name: "Kari" },
+      { id: "liv", personId: "liv", name: "Liv" },
+      { id: "ola", personId: "ola", name: "Ola" },
+    ]);
+    expect(JSON.stringify(names)).not.toContain("111");
+    expect(JSON.stringify(names)).not.toContain("@");
+    expect(JSON.stringify(names)).not.toContain("1980");
   });
 });
 

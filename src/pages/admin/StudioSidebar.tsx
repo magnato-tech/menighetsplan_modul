@@ -19,6 +19,7 @@ import {
   Sliders,
   Headphones,
   User,
+  UserCheck,
   Palette,
   Database,
   Badge,
@@ -699,6 +700,25 @@ export const StudioSidebar: React.FC<StudioSidebarProps> = ({
               <span className="sidebar-hide text-[10px] px-1.5 py-0.5 rounded bg-[var(--studio-surface)] text-[var(--studio-muted)]">
                 {adminPersons.length}
               </span>
+            </button>
+            )}
+
+            {hasPlanner(level) && currentUser.globalRole === "admin" && shown("personoversikt") && (
+            <button
+              type="button"
+              title="Personoversikt"
+              {...tabPrefetchHandlers("personoversikt")}
+              onClick={() => onTabChange("personoversikt")}
+              className={`w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs font-bold transition-all text-left cursor-pointer ${
+                activeTab === "personoversikt"
+                  ? "bg-indigo-600 text-white shadow-sm"
+                  : "text-[var(--studio-muted)] hover:text-[var(--studio-text)] hover:bg-[var(--studio-bg)]"
+              }`}
+            >
+              <div className="flex items-center gap-2.5">
+                <UserCheck className="w-4 h-4" />
+                <span className="sidebar-text">Personoversikt</span>
+              </div>
             </button>
             )}
 

@@ -32,7 +32,7 @@ type CollectionName = PlanningCollection | (typeof CMS_COLLECTIONS)[keyof typeof
  * then rejects it, the listener is called again with what is actually stored.
  */
 export function subscribeCollection<T extends { id: string }>(
-  name: PlanningCollection,
+  name: PlanningCollection | string,
   onChange: (items: T[]) => void
 ): () => void {
   return onSnapshot(
@@ -56,7 +56,7 @@ export function subscribeWhere<T extends { id: string }>(
   name: string,
   field: string,
   op: "==" | "array-contains",
-  value: string,
+  value: string | boolean,
   onChange: (items: T[]) => void,
   /** A second condition the rule asks for, such as only the open ones. */
   and?: { field: string; value: string | boolean }

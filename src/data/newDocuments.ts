@@ -207,6 +207,7 @@ export function buildAssignment(
     personName: string;
     gatheringId: string;
     gatheringGroupId: string;
+    taskGroupId?: string;
     gatheringPublic: boolean;
     nameGroupId?: string;
   }
@@ -222,6 +223,7 @@ export function buildAssignment(
           personName: place.personName,
           gatheringId: place.gatheringId,
           gatheringGroupId: place.gatheringGroupId,
+          ...(place.taskGroupId ? { taskGroupId: place.taskGroupId } : {}),
           gatheringPublic: place.gatheringPublic,
           ...(place.nameGroupId ? { nameGroupId: place.nameGroupId } : {}),
         }

@@ -207,7 +207,8 @@ describe("Reglene i databasen", () => {
       expect(blockOf(name)).toContain("allow read");
       expect(blockOf(name)).not.toContain("if true");
     }
-    expect(blockOf("groups")).toContain("allow read: if isAdmin() || (isMember() && inGroupData(resource.data));");
+    expect(blockOf("groups")).toContain("allow read: if isAdmin() || (isMember() && inGroupData(resource.data)) || mayReadAllGroupsOverview();");
+    expect(blockOf("groups")).not.toContain("if true");
     expect(blockOf("groups")).not.toContain("isPublic == true");
     expect(blockOf("gatherings")).toContain("allow read: if resource.data.isPublic == true || isMember();");
     for (const name of ["groupDirectory", "groupLeaderEmails", "publicGroupCards", "gatheringReaders"]) {

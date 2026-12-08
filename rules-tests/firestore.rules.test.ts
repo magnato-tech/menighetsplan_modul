@@ -87,7 +87,7 @@ beforeEach(async () => {
       put("logins/protokoll@eksempel.no", { personId: "protokoll", role: "member" }),
       put("persons/liv", { name: "Liv Pastor", email: "liv.privat@eksempel.no", globalRole: "member", isPublicProfile: true }),
       put("logins/kari@menigheten.no", { personId: "kari", role: "admin" }),
-      put("logins/ola@eksempel.no", { personId: "ola", role: "member" }),
+      put("logins/ola@eksempel.no", { personId: "ola", role: "member", isGroupLeader: true }),
       put("logins/hakon@eksempel.no", { personId: "hakon", role: "member" }),
       put("persons/kristine", { name: "Kristine Vik", email: "kristine@eksempel.no", globalRole: "nettredaktor" }),
       put("logins/kristine@eksempel.no", { personId: "kristine", role: "nettredaktor" }),
@@ -1176,5 +1176,249 @@ describe("Listene over personer", () => {
     await assertFails(getDoc(doc(visitor(), "emailLists/liste-2")));
     await assertFails(setDoc(doc(hakon(), "emailLists/liste-3"), { name: "Min", kind: "fixed", personIds: [], createdBy: "hakon" }));
     await assertFails(deleteDoc(doc(ola(), "emailLists/liste-2")));
+  });
+});
+
+describe("Personoversikt for gruppeledere", () => {
+  beforeEach(async () => {
+    await env.withSecurityRulesDisabled(async (context) => {
+      const db = context.firestore() as unknown as Firestore;
+      await Promise.all([
+        setDoc(doc(db, "groupDirectory/group-intern_kari"), {
+          groupId: "group-intern",
+          personId: "kari",
+          name: "Kari Nordmann",
+          phone: "99 00 11 22",
+        }),
+        setDoc(doc(db, "groupLeaderEmails/group-intern_kari"), {
+          groupId: "group-intern",
+          personId: "kari",
+          email: "kari@menigheten.no",
+        }),
+      ]);
+    });
+  });
+
+  test("når leaderPersonOverviewScope mangler eller er 'own_group', leser gruppeleder ikke andre grupper, deres katalog eller deres tildelinger", async () => {
+    // Default seed omits leaderPersonOverviewScope
+    await assertFails(getDoc(doc(ola(), "groups/group-intern")));
+    await assertFails(all(ola(), "groups"));
+    await assertFails(getDoc(doc(ola(), "groupDirectory/group-intern_kari")));
+    await assertFails(getDocs(query(collection(ola(), "groupDirectory"), where("groupId", "==", "group-intern"))));
+    await assertFails(all(ola(), "groupDirectory"));
+    await assertFails(getDoc(doc(ola(), "assignments/a-intern")));
+    await assertFails(getDocs(query(collection(ola(), "assignments"), where("gatheringGroupId", "==", "group-intern"))));
+    await assertFails(all(ola(), "assignments"));
+
+    // Explicit 'own_group' behaves identically
+    await env.withSecurityRulesDisabled(async (context) => {
+      const db = context.firestore() as unknown as Firestore;
+      await updateDoc(doc(db, "cms_settings/addons"), { leaderPersonOverviewScope: "own_group" });
+    });
+
+    await assertFails(getDoc(doc(ola(), "groups/group-intern")));
+    await assertFails(getDoc(doc(ola(), "groupDirectory/group-intern_kari")));
+    await assertFails(getDocs(query(collection(ola(), "groupDirectory"), where("groupId", "==", "group-intern"))));
+    await assertFails(getDoc(doc(ola(), "assignments/a-intern")));
+  });
+
+  test("når leaderPersonOverviewScope er 'all_groups', leser gruppeleder alle grupper, katalogen og tildelinger, men ikke personregisteret, leder-e-post eller skrive andre grupper", async () => {
+    await env.withSecurityRulesDisabled(async (context) => {
+      const db = context.firestore() as unknown as Firestore;
+      await updateDoc(doc(db, "cms_settings/addons"), { leaderPersonOverviewScope: "all_groups" });
+    });
+
+    // Ola (isGroupLeader: true) can read all groups, groupDirectory, and assignments
+    await assertSucceeds(getDoc(doc(ola(), "groups/group-intern")));
+    await assertSucceeds(all(ola(), "groups"));
+    await assertSucceeds(getDoc(doc(ola(), "groupDirectory/group-intern_kari")));
+    await assertSucceeds(getDocs(query(collection(ola(), "groupDirectory"), where("groupId", "==", "group-intern"))));
+    await assertSucceeds(all(ola(), "groupDirectory"));
+    await assertSucceeds(getDoc(doc(ola(), "assignments/a-intern")));
+    await assertSucceeds(getDocs(query(collection(ola(), "assignments"), where("gatheringGroupId", "==", "group-intern"))));
+    await assertSucceeds(all(ola(), "assignments"));
+
+    // Ola STILL cannot read persons or groupLeaderEmails for group-intern
+    await assertFails(getDoc(doc(ola(), "persons/kari")));
+    await assertFails(all(ola(), "persons"));
+    await assertFails(getDoc(doc(ola(), "groupLeaderEmails/group-intern_kari")));
+    await assertFails(getDocs(query(collection(ola(), "groupLeaderEmails"), where("groupId", "==", "group-intern"))));
+    await assertFails(all(ola(), "groupLeaderEmails"));
+    await assertFails(getDoc(doc(ola(), "groupMessages/m2")));
+    await assertFails(all(ola(), "groupMessages"));
+
+    // Ola STILL cannot create, update, or delete other groups, tasks, or assignments
+    await assertFails(setDoc(doc(ola(), "groups/group-ny"), { name: "Ny", isPublic: false, leaderIds: ["ola"], memberIds: [] }));
+    await assertFails(updateDoc(doc(ola(), "groups/group-intern"), { name: "Endret" }));
+    await assertFails(deleteDoc(doc(ola(), "groups/group-intern")));
+
+    await assertFails(setDoc(doc(ola(), "tasks/task-intern-ny"), { gatheringId: "g-intern", groupId: "group-intern", title: "Ny", status: "open" }));
+    await assertFails(updateDoc(doc(ola(), "tasks/task-2"), { title: "Endret" }));
+    await assertFails(deleteDoc(doc(ola(), "tasks/task-2")));
+
+    await assertFails(setDoc(doc(ola(), "assignments/a-intern-ny"), {
+      taskId: "task-2", personId: "kari", personName: "Kari Nordmann", response: "pending",
+      gatheringId: "g-intern", gatheringGroupId: "group-intern", gatheringPublic: false,
+      nameGroupId: "group-intern", assignedAt: "2026-10-12T10:00:00.000Z",
+    }));
+    await assertFails(updateDoc(doc(ola(), "assignments/a-intern"), { response: "confirmed", respondedAt: "2026-10-12T10:00:00.000Z" }));
+    await assertFails(deleteDoc(doc(ola(), "assignments/a-intern")));
+
+    // Plain member Håkon (without isGroupLeader: true) STILL cannot read other groups, directory, or assignments
+    await assertFails(getDoc(doc(hakon(), "groups/group-intern")));
+    await assertFails(all(hakon(), "groups"));
+    await assertFails(getDoc(doc(hakon(), "groupDirectory/group-intern_kari")));
+    await assertFails(getDocs(query(collection(hakon(), "groupDirectory"), where("groupId", "==", "group-intern"))));
+    await assertFails(all(hakon(), "groupDirectory"));
+    await assertFails(getDoc(doc(hakon(), "assignments/a-intern")));
+    await assertFails(all(hakon(), "assignments"));
+  });
+
+  test("gruppeleder leser tildeling for oppgave som tilhører egen gruppe på intern samling, og oppgaver kan opprettes med taskGroupId", async () => {
+    await env.withSecurityRulesDisabled(async (context) => {
+      const db = context.firestore() as unknown as Firestore;
+      await Promise.all([
+        setDoc(doc(db, "tasks/task-lyd-intern"), { gatheringId: "g-intern", groupId: "group-lyd", title: "Lyd på ledermøte", status: "open" }),
+        setDoc(doc(db, "assignments/a-lyd-intern"), {
+          taskId: "task-lyd-intern", personId: "kari", personName: "Kari Nordmann", response: "pending",
+          gatheringId: "g-intern", gatheringGroupId: "group-intern", gatheringPublic: false,
+          taskGroupId: "group-lyd",
+        }),
+      ]);
+    });
+
+    // Even with 'own_group' (default), Ola reads assignment whose taskGroupId is group-lyd
+    await assertSucceeds(getDoc(doc(ola(), "assignments/a-lyd-intern")));
+    // Håkon (plain member of group-lyd, not leader) cannot read it
+    await assertFails(getDoc(doc(hakon(), "assignments/a-lyd-intern")));
+
+    // Member self-claim with optional taskGroupId succeeds
+    const selfClaim = buildAssignment("task-1", "hakon", "confirmed", {
+      personName: "Håkon Tveit",
+      gatheringId: "g-apen",
+      gatheringGroupId: "group-lyd",
+      taskGroupId: "group-lyd",
+      gatheringPublic: true,
+    });
+    await assertSucceeds(setDoc(doc(hakon(), `assignments/${selfClaim.id}`), sanitizeForFirestore(documentFields(selfClaim))));
+
+    // Group leader assignment with optional taskGroupId succeeds
+    const leaderAssign = buildAssignment("task-lyd-intern", "hakon", "pending", {
+      personName: "Håkon Tveit",
+      gatheringId: "g-intern",
+      gatheringGroupId: "group-intern",
+      taskGroupId: "group-lyd",
+      gatheringPublic: false,
+      nameGroupId: "group-lyd",
+    });
+    await assertSucceeds(setDoc(doc(ola(), `assignments/${leaderAssign.id}`), sanitizeForFirestore(documentFields(leaderAssign))));
+  });
+});
+
+describe("Navneliste og vikar-tildeling (memberNames)", () => {
+  beforeEach(async () => {
+    await env.withSecurityRulesDisabled(async (context) => {
+      const db = context.firestore() as unknown as Firestore;
+      await Promise.all([
+        setDoc(doc(db, "memberNames/liv"), { personId: "liv", name: "Liv Pastor" }),
+        setDoc(doc(db, "memberNames/kari"), { personId: "kari", name: "Kari Nordmann" }),
+        setDoc(doc(db, "tasks/task-lyd-intern"), {
+          gatheringId: "g-intern",
+          groupId: "group-lyd",
+          title: "Lyd på ledermøte",
+          status: "open",
+        }),
+      ]);
+    });
+  });
+
+  test("administrator leser og skriver memberNames, gruppeleder bare leser, vanlig medlem og besøkende avvises", async () => {
+    // Admin reads, creates, updates, deletes valid documents
+    await assertSucceeds(getDoc(doc(kari(), "memberNames/liv")));
+    await assertSucceeds(all(kari(), "memberNames"));
+    await assertSucceeds(setDoc(doc(kari(), "memberNames/hakon"), { personId: "hakon", name: "Håkon Tveit" }));
+    await assertSucceeds(updateDoc(doc(kari(), "memberNames/hakon"), { name: "Håkon Ny" }));
+    await assertSucceeds(deleteDoc(doc(kari(), "memberNames/hakon")));
+
+    // Extra fields, missing/empty name, or mismatched personId are rejected even for admin
+    await assertFails(setDoc(doc(kari(), "memberNames/hakon"), { personId: "hakon", name: "Håkon Tveit", email: "hakon@eksempel.no" }));
+    await assertFails(setDoc(doc(kari(), "memberNames/hakon"), { personId: "hakon", name: "" }));
+    await assertFails(setDoc(doc(kari(), "memberNames/hakon"), { personId: "ola", name: "Håkon Tveit" }));
+    await assertFails(setDoc(doc(kari(), "memberNames/hakon"), { personId: "hakon" }));
+
+    // Group leader (isGroupLeader: true) can get and list memberNames, but cannot write
+    await assertSucceeds(getDoc(doc(ola(), "memberNames/liv")));
+    await assertSucceeds(all(ola(), "memberNames"));
+    await assertFails(setDoc(doc(ola(), "memberNames/hakon"), { personId: "hakon", name: "Håkon Tveit" }));
+    await assertFails(updateDoc(doc(ola(), "memberNames/liv"), { name: "Endret" }));
+    await assertFails(deleteDoc(doc(ola(), "memberNames/liv")));
+
+    // Plain member and unauthenticated visitor cannot read or write memberNames
+    for (const db of [hakon(), visitor()]) {
+      await assertFails(getDoc(doc(db, "memberNames/liv")));
+      await assertFails(all(db, "memberNames"));
+      await assertFails(setDoc(doc(db, "memberNames/ny"), { personId: "ny", name: "Ny" }));
+      await assertFails(deleteDoc(doc(db, "memberNames/liv")));
+    }
+  });
+
+  test("gruppeleder kan sette vikar fra memberNames på oppgave i egen gruppe, og kan ikke omgå gruppe eller navn", async () => {
+    // Liv is NOT in group-lyd, so Ola assigns her as a substitute via memberNames + taskGroupId
+    const sub = buildAssignment("task-lyd-intern", "liv", "pending", {
+      personName: "Liv Pastor",
+      gatheringId: "g-intern",
+      gatheringGroupId: "group-intern",
+      taskGroupId: "group-lyd",
+      gatheringPublic: false,
+    });
+    const subFields = sanitizeForFirestore(documentFields(sub));
+    await assertSucceeds(setDoc(doc(ola(), `assignments/${sub.id}`), subFields));
+
+    // tendsAssignment() still lets Ola update response or delete the substitute assignment via tasks/{taskId}.groupId
+    await assertSucceeds(updateDoc(doc(ola(), `assignments/${sub.id}`), { response: "confirmed", respondedAt: "2026-10-12T10:00:00.000Z" }));
+    await assertSucceeds(deleteDoc(doc(ola(), `assignments/${sub.id}`)));
+
+    // Fails when taskGroupId does not match the task's actual groupId (task-2 belongs to group-intern)
+    const wrongTaskGroup = buildAssignment("task-2", "liv", "pending", {
+      personName: "Liv Pastor",
+      gatheringId: "g-intern",
+      gatheringGroupId: "group-intern",
+      taskGroupId: "group-lyd",
+      gatheringPublic: false,
+    });
+    await assertFails(setDoc(doc(ola(), `assignments/${wrongTaskGroup.id}`), sanitizeForFirestore(documentFields(wrongTaskGroup))));
+
+    // Fails when caller does not lead the task's group (group-intern is led by Kari, not Ola)
+    const unledGroup = buildAssignment("task-2", "liv", "pending", {
+      personName: "Liv Pastor",
+      gatheringId: "g-intern",
+      gatheringGroupId: "group-intern",
+      taskGroupId: "group-intern",
+      gatheringPublic: false,
+    });
+    await assertFails(setDoc(doc(ola(), `assignments/${unledGroup.id}`), sanitizeForFirestore(documentFields(unledGroup))));
+
+    // Fails when a plain member (Håkon, not a leader of group-lyd) attempts substitute assignment
+    const memberAttempt = buildAssignment("task-1", "liv", "pending", {
+      personName: "Liv Pastor",
+      gatheringId: "g-apen",
+      gatheringGroupId: "group-lyd",
+      taskGroupId: "group-lyd",
+      gatheringPublic: true,
+    });
+    await assertFails(setDoc(doc(hakon(), `assignments/${memberAttempt.id}`), sanitizeForFirestore(documentFields(memberAttempt))));
+
+    // Fails when personName does not match memberNames/{personId}.name
+    const wrongName = buildAssignment("task-lyd-intern", "liv", "pending", {
+      personName: "Falskt Navn",
+      gatheringId: "g-intern",
+      gatheringGroupId: "group-intern",
+      taskGroupId: "group-lyd",
+      gatheringPublic: false,
+    });
+    await assertFails(setDoc(doc(ola(), `assignments/${wrongName.id}`), sanitizeForFirestore(documentFields(wrongName))));
+
+    // Fails when extra fields are included
+    await assertFails(setDoc(doc(ola(), `assignments/${sub.id}-extra`), { ...subFields, withdrawalReason: "Syk" }));
   });
 });

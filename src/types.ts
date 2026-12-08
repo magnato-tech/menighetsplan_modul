@@ -389,6 +389,8 @@ export interface Assignment {
   gatheringId?: string;
   /** The gathering's group. A member of that group may read the names on its tasks. */
   gatheringGroupId?: string;
+  /** The task's owning group, copied so task-group leaders can read assignments on cross-group gatherings. */
+  taskGroupId?: string;
   /** Whether the gathering is open to everyone. Copied so a member may read a public run sheet. */
   gatheringPublic?: boolean;
   /** The group whose directory the name was taken from, when a leader assigns someone else. */

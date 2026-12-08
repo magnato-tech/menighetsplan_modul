@@ -36,11 +36,12 @@ describe("Rammen rundt Min side", () => {
 });
 
 describe("Kortene på Min side", () => {
-  test("én kolonne på telefon, to på nettbrett og tre på PC", () => {
+  test("én kolonne opp til xl, to brede kolonner på stor skjerm", () => {
     const grid = MIN_SIDE_CARD_GRID.split(" ");
     expect(grid).toContain("grid");
-    expect(grid).toContain("sm:grid-cols-2");
-    expect(grid).toContain("lg:grid-cols-3");
+    expect(grid).toContain("xl:grid-cols-2");
+    expect(grid).not.toContain("sm:grid-cols-2");
+    expect(grid).not.toContain("lg:grid-cols-3");
   });
 
   test("gruppene og gudstjenestene står i kolonner", () => {

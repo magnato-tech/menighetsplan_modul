@@ -1,4 +1,5 @@
 import type { Person } from "../types";
+import { leadsGroup, type GroupRoles } from "./groups";
 import { loginAddressesOf } from "./personEmails";
 import type { MirrorChanges } from "./mirror";
 
@@ -19,6 +20,8 @@ export interface Login {
   id: string;
   personId: string;
   role: LoginRole;
+  /** True when the person leads or deputy-leads at least one group. */
+  isGroupLeader?: true;
 }
 
 /** What the database rules know of a person: administrator, web editor, or member. */
@@ -38,14 +41,23 @@ export const usableLoginId = (id: string): boolean => /^[^\s@/]+@[^\s@/]+\.[^\s@
  * has the main address and the extra addresses that may sign in (see utils/personEmails.ts). An
  * address two persons share says nothing about which of them is signing in, so neither can.
  */
-export function loginsOf(persons: readonly Pick<Person, "id" | "email" | "globalRole" | "extraEmails">[]): Login[] {
+export function loginsOf(
+  persons: readonly Pick<Person, "id" | "email" | "globalRole" | "extraEmails">[],
+  groups: readonly GroupRoles[] = []
+): Login[] {
   const byAddress = new Map<string, Pick<Person, "id" | "globalRole">[]>();
   for (const person of persons) {
     for (const id of loginAddressesOf(person)) byAddress.set(id, [...(byAddress.get(id) ?? []), person]);
   }
+  const leadsAny = (personId: string) => groups.some((group) => leadsGroup(group, personId));
   return [...byAddress.entries()]
     .filter(([, owners]) => owners.length === 1)
-    .map(([id, [person]]): Login => ({ id, personId: person.id, role: loginRoleOf(person.globalRole) }))
+    .map(([id, [person]]): Login => ({
+      id,
+      personId: person.id,
+      role: loginRoleOf(person.globalRole),
+      ...(groups.length > 0 && leadsAny(person.id) ? { isGroupLeader: true as const } : {}),
+    }))
     .sort((a, b) => a.id.localeCompare(b.id));
 }
 

@@ -24,8 +24,8 @@ export function mayOpenTab(tab: StudioTab, who: TabWho): boolean {
   if (tab === "giver-givere") return who.isAdmin || who.individual;
   // The page for the rights shows its own explanation to an administrator without a right
   if (tab === "giver-innstillinger") return who.isAdmin || who.giving;
-  // The gift purposes and the sign-ins are the administrator's alone
-  if (tab === "gaveformal" || tab === "innlogging" || tab === "aktivitet") return who.isAdmin;
+  // The gift purposes, person overview and the sign-ins are the administrator's alone
+  if (tab === "gaveformal" || tab === "innlogging" || tab === "aktivitet" || tab === "personoversikt") return who.isAdmin;
   if (who.isAdmin) return true;
   return (
     (who.webEditor && webEditorMayOpen(tab)) ||

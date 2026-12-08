@@ -11,6 +11,7 @@ export function useLeaderGroupDetail(groupId: string) {
   const {
     currentUser,
     allPersons,
+    congregationNames,
     hasFullRegister,
     getPersonById,
     gatherings,
@@ -199,6 +200,7 @@ export function useLeaderGroupDetail(groupId: string) {
     members,
     availablePersonsToAdd,
     allPersons,
+    congregationNames: congregationNames ?? allPersons.map((p) => ({ id: p.id, personId: p.id, name: p.name })),
     groupGatherings,
     dayLoads,
     messages,

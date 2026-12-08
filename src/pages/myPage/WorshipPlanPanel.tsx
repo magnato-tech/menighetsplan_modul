@@ -1,71 +1,92 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { useNavigate } from "react-router-dom";
-import { Calendar, ChevronDown } from "lucide-react";
+import { Calendar, ChevronDown, ListOrdered, Printer, Users } from "lucide-react";
+import { useOptionalCms } from "../../context/CmsContext";
 import { useFirebase } from "../../context/FirebaseDataContext";
 import { formatNorwegianDateTime } from "../../utils/dates";
-import { upcomingWorshipServices, worshipPlanRows, worshipServiceActions, type WorshipPlanRow } from "../../utils/worshipPlan";
+import { leadsGroup } from "../../utils/groups";
 import { MIN_SIDE_CARD_GRID } from "../../utils/minSideFrame";
+import { buildRunSheet, sharedRunSheet, type RunSheetTask } from "../../utils/runSheet";
+import { buildDayLoads } from "../../utils/sameDayLoads";
+import { calculateTaskStaffingStatus, describeAssignments } from "../../utils/staffing";
+import {
+  gatheringMultiTasks,
+  groupByWorshipSection,
+  upcomingWorshipServices,
+  worshipLeaderNeedsAttention,
+  worshipPlanRows,
+  worshipServiceActions,
+  type WorshipPlanRow,
+} from "../../utils/worshipPlan";
+import { buildWorshipPrintHtml, printHtmlDocument } from "../../utils/worshipPrintDocument";
+import type { Gathering } from "../../types";
+import { InstructionDialog } from "../../components/gathering/InstructionDialog";
+import { SharedRunSheetRowCard } from "../../components/gathering/SharedRunSheetRowCard";
+import { StaffingDotMark } from "../../components/gathering/StaffingDotMark";
+import type { InstructionTarget } from "../../components/gathering/gatheringDetail";
+import { InlineGatheringStaffing } from "../../components/staffing/InlineGatheringStaffing";
 
-// The next worship services, and who has said yes to what. Everyone in the register sees the same,
-// as on the run sheet. A card folds out with its arrow; the nearest service starts open.
+// The next worship services, inline in the same card:
+// - Plain members see the read-only role overview (with inline Kjøreplan toggle when allowed).
+// - Group leaders and admins see Kjøreplan by default and can switch inline to Bemanning.
 
 const SERVICES_SHOWN = 6;
 
-// The headings the roles stand under, in this order, and the roles of each in the order they are shown.
-// A role that is in none of the lists stands under «Annet».
-const ROLE_GROUPS: Record<string, readonly string[]> = {
-  Program: ["Møteleder", "Taler", "Lovsang", "Barnekirke", "Forbønn"],
-  Teknikk: ["Lyd", "Rigging", "Bilde"],
-  Praktisk: ["Møtevert", "Kjøkken", "Pynting", "Baking"],
-};
-const OTHER_GROUP = "Annet";
-
-const roleKey = (role: string) => role.trim().toLocaleLowerCase("nb");
-
-/** The rows under their headings. A heading without rows is left out. */
-function groupRows(rows: readonly WorshipPlanRow[]) {
-  const listed = new Set(Object.values(ROLE_GROUPS).flat().map(roleKey));
-  const groups = Object.entries(ROLE_GROUPS).map(([title, roles]) => ({
-    title,
-    rows: roles.flatMap((role) => rows.filter((row) => roleKey(row.role) === roleKey(role))),
-  }));
-  groups.push({ title: OTHER_GROUP, rows: rows.filter((row) => !listed.has(roleKey(row.role))) });
-  return groups.filter((group) => group.rows.length > 0);
-}
-
-const RoleTable: React.FC<{ rows: readonly WorshipPlanRow[]; caption: string }> = ({ rows, caption }) => (
+const RoleTable: React.FC<{
+  rows: readonly WorshipPlanRow[];
+  caption: string;
+  countOf: Map<string, number>;
+}> = ({ rows, caption, countOf }) => (
   <table className="w-full border-separate border-spacing-0 text-sm">
     <caption className="sr-only">{caption}</caption>
-    {groupRows(rows).map((group) => (
+    {groupByWorshipSection(rows, (row) => row.role).map((group) => (
       <tbody key={group.title}>
         <tr>
           <th scope="rowgroup" colSpan={2} className="px-2 pt-3.5 pb-1 text-left text-xs font-bold uppercase tracking-wide text-slate-700">
             {group.title}
           </th>
         </tr>
-        {group.rows.map((row, index) => {
-          const line = index < group.rows.length - 1 ? "border-b border-slate-100" : "";
-          const cell = `py-1.5 align-top ${line} ${row.isMine ? "bg-emerald-50 text-emerald-900" : ""}`;
+        {group.items.map((row, index) => {
+          const line = index < group.items.length - 1 ? "border-b border-slate-100" : "";
+          const cell = `py-1.5 align-middle ${line} ${row.isMine ? "bg-emerald-50 text-emerald-900" : ""}`;
           return (
             <tr key={row.taskId}>
               <th
                 scope="row"
-                className={`w-px whitespace-nowrap rounded-l-lg pl-2 pr-3 text-left font-normal ${cell} ${row.isMine ? "" : "text-slate-500"}`}
+                className={`w-28 sm:w-32 rounded-l-lg pl-2 pr-3 text-left text-xs sm:text-sm font-normal truncate ${cell} ${row.isMine ? "" : "text-slate-500"}`}
               >
                 {row.role}
               </th>
-              <td className={`rounded-r-lg pr-2 text-right [overflow-wrap:anywhere] ${cell} ${row.isMine ? "" : "text-slate-900"}`}>
+              <td className={`rounded-r-lg pr-2 text-left [overflow-wrap:anywhere] ${cell} ${row.isMine ? "" : "text-slate-900"}`}>
                 {row.people.length === 0 ? (
-                  <span className="text-amber-700">Ledig</span>
+                  <span className="text-xs italic text-amber-700">Ledig</span>
                 ) : (
-                  row.people.map((person) => (
-                    <div key={person.personId}>
-                      <span>{person.name}</span>
-                      {person.isMe && (
-                        <span className="ml-1.5 inline-block text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">Du</span>
-                      )}
-                    </div>
-                  ))
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    {row.people.map((person) => {
+                      const taskCount = countOf.get(person.personId) ?? 1;
+                      const pillStyle =
+                        taskCount >= 2
+                          ? "bg-amber-50 text-amber-900 border-amber-300"
+                          : person.isMe
+                          ? "bg-emerald-100 text-emerald-900 border-emerald-300"
+                          : "bg-slate-100 text-slate-800 border-slate-200/80";
+                      return (
+                        <span
+                          key={person.personId}
+                          className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold border ${pillStyle}`}
+                        >
+                          <span>{person.name}</span>
+                          {taskCount >= 2 && (
+                            <span className="text-[10px] font-bold px-1.5 rounded-full bg-amber-200/80 text-amber-900">
+                              {taskCount}×
+                            </span>
+                          )}
+                          {person.isMe && (
+                            <span className="text-[10px] font-bold px-1.5 rounded-full bg-emerald-200/80 text-emerald-900">Du</span>
+                          )}
+                        </span>
+                      );
+                    })}
+                  </div>
                 )}
               </td>
             </tr>
@@ -77,20 +98,67 @@ const RoleTable: React.FC<{ rows: readonly WorshipPlanRow[]; caption: string }> 
 );
 
 const ACTION_BUTTON =
-  "inline-flex items-center px-3 py-1.5 rounded-xl text-xs font-bold text-slate-700 bg-white border border-slate-200 hover:bg-slate-50 transition-colors cursor-pointer";
+  "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold text-slate-700 bg-white border border-slate-200 hover:bg-slate-50 transition-colors cursor-pointer";
+
+export const WORSHIP_VIEW_STORAGE_KEY = "mp_worship_view_mode";
+type WorshipViewMode = "kjoreplan" | "bemanning";
+
+function readSavedWorshipView(): WorshipViewMode | null {
+  try {
+    const saved = localStorage.getItem(WORSHIP_VIEW_STORAGE_KEY);
+    return saved === "kjoreplan" || saved === "bemanning" ? saved : null;
+  } catch {
+    return null;
+  }
+}
+
+function saveWorshipView(mode: WorshipViewMode): void {
+  try {
+    localStorage.setItem(WORSHIP_VIEW_STORAGE_KEY, mode);
+  } catch {
+    // Ignore storage errors
+  }
+}
 
 export const WorshipPlanPanel: React.FC = () => {
-  const navigate = useNavigate();
-  const { gatherings, tasks, assignments, volunteerRoles, groups, getPersonById, currentUser, watchGatheringAssignments } = useFirebase();
-  // Null until the reader folds a card out or in: then the nearest service is open and the others are closed
-  const [openIds, setOpenIds] = useState<Set<string> | null>(null);
+  const {
+    gatherings = [],
+    tasks = [],
+    assignments = [],
+    volunteerRoles = [],
+    groups = [],
+    allPersons = [],
+    congregationNames,
+    getPersonById,
+    currentUser,
+    watchGatheringAssignments,
+    assignTaskToPerson,
+    removeAssignment,
+  } = useFirebase();
+  const cms = useOptionalCms();
+  const churchName = cms?.settings?.churchName;
+
+  const [openIds, setOpenIds] = useState<Set<string>>(() => new Set());
+  const [savedViewMode, setSavedViewMode] = useState<WorshipViewMode | null>(readSavedWorshipView);
+  const [instructionFor, setInstructionFor] = useState<InstructionTarget | null>(null);
 
   const services = useMemo(
     () => upcomingWorshipServices(gatherings, Date.now(), SERVICES_SHOWN),
     [gatherings]
   );
 
-  // The names are asked for where the database gives them, as on the run sheet
+  const dayLoads = useMemo(
+    () => buildDayLoads({ assignments, tasks, gatherings, groups }),
+    [assignments, tasks, gatherings, groups]
+  );
+
+  const allPeople = useMemo(() => {
+    if (congregationNames && congregationNames.length > 0) {
+      return congregationNames.map((c) => ({ id: c.personId, name: c.name }));
+    }
+    return allPersons.map((p) => ({ id: p.id, name: p.name }));
+  }, [congregationNames, allPersons]);
+
   const servicesKey = services.map((service) => service.id).join("|");
   useEffect(() => {
     const stops = services.map((service) => watchGatheringAssignments(service.id));
@@ -106,93 +174,261 @@ export const WorshipPlanPanel: React.FC = () => {
     );
   }
 
-  const nearestId = services[0].id;
-  const open = openIds ?? new Set([nearestId]);
   const toggle = (id: string) => {
-    const next = new Set(open);
-    if (next.has(id)) next.delete(id);
-    else next.add(id);
-    setOpenIds(next);
+    setOpenIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
   };
   const isAdmin = currentUser.globalRole === "admin";
+  const groupsById = new Map(groups.map((g) => [g.id, g]));
+  const ledGroupIds = useMemo(
+    () => new Set(groups.filter((g) => leadsGroup(g, currentUser.id)).map((g) => g.id)),
+    [groups, currentUser.id]
+  );
+
+  const selectViewMode = (mode: WorshipViewMode) => {
+    setSavedViewMode(mode);
+    saveWorshipView(mode);
+  };
+
+  const buildRunSheetRowsFor = (service: Gathering) => {
+    const serviceTasks = tasks.filter((t) => t.gatheringId === service.id && t.status !== "cancelled");
+    const runSheetTasks: RunSheetTask[] = serviceTasks.map((task) => {
+      const taskAssignments = assignments.filter((a) => a.taskId === task.id);
+      const assignedPersons = describeAssignments(taskAssignments, getPersonById);
+      const taskGroup = task.groupId ? groupsById.get(task.groupId) : undefined;
+      const staffingStatus = calculateTaskStaffingStatus(task, taskAssignments);
+      return {
+        task,
+        taskGroup,
+        isMyGroup: Boolean(taskGroup && leadsGroup(taskGroup, currentUser.id)),
+        neededCount: staffingStatus.neededCount,
+        assignedPersons,
+        confirmedPersonsCount: staffingStatus.confirmedCount,
+        isFullyCovered: staffingStatus.isFullyCovered,
+        hasWithdrawn: staffingStatus.hasForfall,
+      };
+    });
+    return sharedRunSheet(buildRunSheet(service.programSchedule ?? [], runSheetTasks, volunteerRoles), currentUser.id);
+  };
+
+  const handlePrintService = (service: Gathering, canStaff: boolean, includeRunSheet: boolean) => {
+    const html = buildWorshipPrintHtml({
+      churchName,
+      gathering: service,
+      tasks,
+      assignments,
+      groups,
+      volunteerRoles,
+      runSheetRows: includeRunSheet ? buildRunSheetRowsFor(service) : [],
+      resolveName: (personId) => getPersonById(personId)?.name,
+      options: {
+        confirmedOnly: !canStaff,
+        includeRunSheet,
+      },
+    });
+    printHtmlDocument(html);
+  };
+
+  const serviceItems = services.map((service) => {
+    const rows = worshipPlanRows({
+      gathering: service,
+      tasks,
+      assignments,
+      volunteerRoles,
+      personName: (personId) => getPersonById(personId)?.name,
+      me: currentUser.id,
+    });
+    const hasTaskThatDay = rows.some((row) => row.isMine);
+    const actions = worshipServiceActions({
+      gathering: service,
+      tasks,
+      groups,
+      personId: currentUser.id,
+      isAdmin,
+      hasTaskThatDay,
+    });
+    const canStaff = Boolean(actions.planningPath);
+    const needsAttention = worshipLeaderNeedsAttention(service, tasks, assignments, ledGroupIds);
+    return { service, rows, hasTaskThatDay, actions, canStaff, needsAttention };
+  });
+
+  const hasStaffingAccess = serviceItems.some((item) => item.canStaff);
+  const canToggleView = serviceItems.some((item) => item.canStaff || item.actions.runSheet);
+  const viewMode: WorshipViewMode = savedViewMode ?? (hasStaffingAccess ? "kjoreplan" : "bemanning");
 
   return (
-    <div className={MIN_SIDE_CARD_GRID}>
-      {services.map((service) => {
-        const rows = worshipPlanRows({
-          gathering: service,
-          tasks,
-          assignments,
-          volunteerRoles,
-          personName: (personId) => getPersonById(personId)?.name,
-          me: currentUser.id,
-        });
-        const hasTaskThatDay = rows.some((row) => row.isMine);
-        const actions = worshipServiceActions({
-          gathering: service,
-          tasks,
-          groups,
-          personId: currentUser.id,
-          isAdmin,
-          hasTaskThatDay,
-        });
-        const planningPath = actions.planningPath;
-        const isOpen = open.has(service.id);
-        const panelId = `gudstjeneste-${service.id}`;
-
-        return (
-          <div key={service.id} className="bg-white rounded-2xl border border-slate-200/80 overflow-hidden">
+    <>
+      {canToggleView && (
+        <div id="worship-view-toggle" className="mb-3 flex items-center justify-between gap-2">
+          <div className="inline-flex p-1 rounded-xl bg-slate-200/70 border border-slate-200 gap-1">
             <button
               type="button"
-              aria-expanded={isOpen}
-              aria-controls={panelId}
-              onClick={() => toggle(service.id)}
-              className="w-full text-left p-3.5 flex items-start gap-2 hover:bg-slate-50 transition-colors cursor-pointer"
+              id="btn-worship-view-kjoreplan"
+              aria-pressed={viewMode === "kjoreplan"}
+              onClick={() => selectViewMode("kjoreplan")}
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
+                viewMode === "kjoreplan"
+                  ? "bg-white text-slate-900 shadow-xs"
+                  : "text-slate-600 hover:text-slate-900"
+              }`}
             >
-              <div className="min-w-0 flex-1">
-                <div className="text-sm lg:text-base font-bold text-slate-900">{service.title}</div>
-                <div className="flex items-center gap-1 text-xs lg:text-sm text-slate-500 mt-0.5">
-                  <Calendar className="w-3.5 h-3.5 text-slate-400" aria-hidden />
-                  {formatNorwegianDateTime(service.startsAt)}
-                </div>
-              </div>
-              {/* Folded in, the card still says that the reader has a task that day */}
-              {!isOpen && hasTaskThatDay && (
-                <span className="shrink-0 text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 mt-0.5">Du</span>
-              )}
-              <ChevronDown
-                className={`w-4 h-4 text-slate-400 shrink-0 mt-0.5 transition-transform ${isOpen ? "rotate-180" : ""}`}
-                aria-hidden
-              />
+              <ListOrdered className="w-3.5 h-3.5" aria-hidden />
+              Kjøreplan
             </button>
-
-            {isOpen && (
-              <div id={panelId} className="px-3.5 pb-3.5 space-y-2.5">
-                {rows.length > 0 && (
-                  <div className="border-t border-slate-100">
-                    <RoleTable rows={rows} caption={`Roller, ${service.title} ${formatNorwegianDateTime(service.startsAt)}`} />
-                  </div>
-                )}
-
-                {(actions.runSheet || planningPath) && (
-                  <div className="flex flex-wrap gap-2 border-t border-slate-100 pt-2.5">
-                    {actions.runSheet && (
-                      <button type="button" className={ACTION_BUTTON} onClick={() => navigate(`/samling/${service.id}?fra=gudstjenester`)}>
-                        Kjøreplan
-                      </button>
-                    )}
-                    {planningPath && (
-                      <button type="button" className={ACTION_BUTTON} onClick={() => navigate(planningPath)}>
-                        Planlegg
-                      </button>
-                    )}
-                  </div>
-                )}
-              </div>
-            )}
+            <button
+              type="button"
+              id="btn-worship-view-bemanning"
+              aria-pressed={viewMode === "bemanning"}
+              onClick={() => selectViewMode("bemanning")}
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
+                viewMode === "bemanning"
+                  ? "bg-white text-slate-900 shadow-xs"
+                  : "text-slate-600 hover:text-slate-900"
+              }`}
+            >
+              <Users className="w-3.5 h-3.5" aria-hidden />
+              Bemanning
+            </button>
           </div>
-        );
-      })}
-    </div>
+        </div>
+      )}
+
+      <div id="worship-plan-list" className={MIN_SIDE_CARD_GRID}>
+        {serviceItems.map(({ service, rows, hasTaskThatDay, actions, canStaff, needsAttention }) => {
+          const isOpen = openIds.has(service.id);
+          const panelId = `gudstjeneste-${service.id}`;
+          const activeView: "kjoreplan" | "bemanning" | "roller" = canStaff
+            ? viewMode
+            : viewMode === "kjoreplan" && actions.runSheet
+            ? "kjoreplan"
+            : "roller";
+          const serviceTasks = isOpen ? tasks.filter((t) => t.gatheringId === service.id && t.status !== "cancelled") : [];
+          const sharedRows = isOpen && activeView === "kjoreplan" ? buildRunSheetRowsFor(service) : [];
+          const roleCountOf =
+            isOpen && activeView === "roller"
+              ? gatheringMultiTasks(serviceTasks, assignments, volunteerRoles, (id) => getPersonById(id)?.name, {
+                  confirmedOnly: true,
+                }).countOf
+              : new Map<string, number>();
+
+          return (
+            <div
+              key={service.id}
+              className={`bg-white rounded-2xl border border-slate-200/80 ${isOpen ? "" : "overflow-hidden"}`}
+            >
+              <button
+                type="button"
+                aria-expanded={isOpen}
+                aria-controls={panelId}
+                onClick={() => toggle(service.id)}
+                className={`w-full text-left p-3.5 flex items-start gap-2 hover:bg-slate-50 transition-colors cursor-pointer ${
+                  isOpen ? "rounded-t-2xl" : "rounded-2xl"
+                }`}
+              >
+                <div className="min-w-0 flex-1">
+                  <div className="text-sm lg:text-base font-bold text-slate-900">{service.title}</div>
+                  <div className="flex items-center gap-1 text-xs lg:text-sm text-slate-500 mt-0.5">
+                    <Calendar className="w-3.5 h-3.5 text-slate-400" aria-hidden />
+                    {formatNorwegianDateTime(service.startsAt)}
+                  </div>
+                </div>
+                {needsAttention && (
+                  <span className="shrink-0 flex items-center mt-1.5">
+                    <StaffingDotMark dot="red" />
+                  </span>
+                )}
+                {!isOpen && hasTaskThatDay && (
+                  <span className="shrink-0 text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 mt-0.5">Du</span>
+                )}
+                <ChevronDown
+                  className={`w-4 h-4 text-slate-400 shrink-0 mt-0.5 transition-transform ${isOpen ? "rotate-180" : ""}`}
+                  aria-hidden
+                />
+              </button>
+
+              {isOpen && (
+                <div id={panelId} className="px-3.5 pb-3.5 space-y-2.5 border-t border-slate-100 pt-2.5">
+                  {activeView === "roller" && rows.length > 0 && (
+                    <RoleTable
+                      rows={rows}
+                      caption={`Roller, ${service.title} ${formatNorwegianDateTime(service.startsAt)}`}
+                      countOf={roleCountOf}
+                    />
+                  )}
+
+                  {activeView === "kjoreplan" && (
+                    <div id={`inline-kjoreplan-${service.id}`} className="space-y-2">
+                      {sharedRows.length === 0 ? (
+                        <div className="py-4 text-center text-xs text-slate-500">
+                          Programmet er ikke lagt inn ennå.
+                        </div>
+                      ) : (
+                        sharedRows.map((row) => (
+                          <SharedRunSheetRowCard
+                            key={row.id}
+                            row={row}
+                            onShowInstruction={(shown) =>
+                              setInstructionFor({
+                                title: shown.roleTitle || shown.title,
+                                instruction: shown.instruction || "",
+                                time: shown.meetAt || shown.time,
+                                groupName: shown.groupName,
+                              })
+                            }
+                          />
+                        ))
+                      )}
+                    </div>
+                  )}
+
+                  {activeView === "bemanning" && canStaff && (
+                    <InlineGatheringStaffing
+                      gathering={service}
+                      tasks={tasks}
+                      assignments={assignments}
+                      groups={groups}
+                      volunteerRoles={volunteerRoles}
+                      allPeople={allPeople}
+                      dayLoads={dayLoads}
+                      currentUser={currentUser}
+                      getPersonById={getPersonById}
+                      onAssign={(taskId, personId, response) =>
+                        assignTaskToPerson ? assignTaskToPerson(taskId, personId, response) : { success: false }
+                      }
+                      onRemove={(assignmentId) =>
+                        removeAssignment ? removeAssignment(assignmentId) : { success: false }
+                      }
+                    />
+                  )}
+
+                  <div className="flex justify-end border-t border-slate-100 pt-2.5">
+                    <button
+                      type="button"
+                      id={`btn-print-service-${service.id}`}
+                      onClick={() => handlePrintService(service, canStaff, canStaff || actions.runSheet)}
+                      className={ACTION_BUTTON}
+                    >
+                      <Printer className="w-3.5 h-3.5 text-slate-500" aria-hidden />
+                      Skriv ut / PDF
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
+          );
+        })}
+      </div>
+
+      {instructionFor && (
+        <InstructionDialog
+          task={instructionFor}
+          onClose={() => setInstructionFor(null)}
+        />
+      )}
+    </>
   );
 };

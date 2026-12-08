@@ -8,12 +8,14 @@ import {
   storeGroupDirectoryChanges,
   storeGroupLeaderEmailChanges,
   storeLoginChanges,
+  storeMemberNameChanges,
   storePublicGroupCardChanges,
   storePublicProfileChanges,
   subscribeGatheringReaders,
   subscribeGroupDirectory,
   subscribeGroupLeaderEmails,
   subscribeLogins,
+  subscribeMemberNames,
   subscribePublicGroupCards,
   subscribePublicProfiles,
 } from "../services/registerMirror";
@@ -24,10 +26,12 @@ import {
   gatheringReadersOf,
   groupDirectoryOf,
   groupLeaderEmailsOf,
+  memberNamesOf,
   publicGroupCardsOf,
   type GatheringReader,
   type GroupDirectoryCard,
   type GroupLeaderEmail,
+  type MemberNameCard,
   type PublicGroupCard,
 } from "../utils/groupAccess";
 import { keepingOwnLogin, loginsOf, type Login } from "../utils/logins";
@@ -55,6 +59,8 @@ export interface RegisterMirrorPlanning {
  * arrived. Nothing is written from a register that is only half there. The group lists wait
  * until the planning has arrived too, so an empty list is not written over what is stored.
  */
+const NO_GROUPS: Group[] = [];
+
 export function useRegisterMirror(
   persons: Person[],
   active: boolean,
@@ -65,20 +71,22 @@ export function useRegisterMirror(
   const [copies, setCopies] = useState<Person[] | null>(null);
   const [directory, setDirectory] = useState<GroupDirectoryCard[] | null>(null);
   const [emails, setEmails] = useState<GroupLeaderEmail[] | null>(null);
+  const [memberNames, setMemberNames] = useState<MemberNameCard[] | null>(null);
   const [cards, setCards] = useState<PublicGroupCard[] | null>(null);
   const [readers, setReaders] = useState<GatheringReader[] | null>(null);
   const [proposals, setProposals] = useState<MemberProposal[] | null>(null);
   // Each mirror stops on its own. A refusal of one write must not leave the others unwritten.
-  const stopped = useRef({ logins: false, copies: false, directory: false, emails: false, cards: false, readers: false, assignments: false, proposals: false, reasons: false });
+  const stopped = useRef({ logins: false, copies: false, directory: false, emails: false, memberNames: false, cards: false, readers: false, assignments: false, proposals: false, reasons: false });
 
   useEffect(() => {
     if (!active) return;
-    stopped.current = { logins: false, copies: false, directory: false, emails: false, cards: false, readers: false, assignments: false, proposals: false, reasons: false };
+    stopped.current = { logins: false, copies: false, directory: false, emails: false, memberNames: false, cards: false, readers: false, assignments: false, proposals: false, reasons: false };
     const unsubscribers = [
       subscribeLogins((list, settled) => setLogins(settled ? list : null)),
       subscribePublicProfiles((list, settled) => setCopies(settled ? list : null)),
       subscribeGroupDirectory((list, settled) => setDirectory(settled ? list : null)),
       subscribeGroupLeaderEmails((list, settled) => setEmails(settled ? list : null)),
+      subscribeMemberNames((list, settled) => setMemberNames(settled ? list : null)),
       subscribePublicGroupCards((list, settled) => setCards(settled ? list : null)),
       subscribeGatheringReaders((list, settled) => setReaders(settled ? list : null)),
       subscribeMemberProposals((list, settled) => setProposals(settled ? list : null)),
@@ -89,6 +97,7 @@ export function useRegisterMirror(
       setCopies(null);
       setDirectory(null);
       setEmails(null);
+      setMemberNames(null);
       setCards(null);
       setReaders(null);
       setProposals(null);
@@ -100,12 +109,13 @@ export function useRegisterMirror(
     console.warn(`${what} kunne ikke oppdateres etter registeret:`, error);
   };
 
+  const loginGroups = planning.listsReady ? planning.groups : NO_GROUPS;
   useEffect(() => {
     if (!active || stopped.current.logins || logins === null) return;
-    const changes = keepingOwnLogin(mirrorChanges(loginsOf(persons), logins), ownEmail);
+    const changes = keepingOwnLogin(mirrorChanges(loginsOf(persons, loginGroups), logins), ownEmail);
     if (!hasChanges(changes)) return;
     storeLoginChanges(changes).catch(fail("logins", "Innloggingene"));
-  }, [active, persons, logins, ownEmail]);
+  }, [active, persons, loginGroups, logins, ownEmail]);
 
   useEffect(() => {
     if (!active || stopped.current.copies || copies === null) return;
@@ -127,6 +137,13 @@ export function useRegisterMirror(
     if (!hasChanges(changes)) return;
     storeGroupLeaderEmailChanges(changes).catch(fail("emails", "E-postkortene"));
   }, [active, planning.listsReady, planning.groups, persons, emails]);
+
+  useEffect(() => {
+    if (!active || stopped.current.memberNames || memberNames === null) return;
+    const changes = mirrorChanges(memberNamesOf(persons), memberNames);
+    if (!hasChanges(changes)) return;
+    storeMemberNameChanges(changes).catch(fail("memberNames", "Navnelisten"));
+  }, [active, persons, memberNames]);
 
   useEffect(() => {
     if (!active || !planning.listsReady || stopped.current.cards || cards === null) return;

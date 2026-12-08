@@ -4,6 +4,7 @@ import { CMS_COLLECTIONS } from "../data/collections";
 import { ADDONS_DOC_ID, ADDONS_RECORD, parseAddonChoices, type AddonChoices, type AddonId } from "../utils/addons";
 import { parseHiddenMenu, type HideableMenuTab } from "../utils/adminMenu";
 import { parseMinSideModules, type GroupAudience, type MinSideModuleChoices, type MinSideModuleId, type MinSideTabId } from "../utils/minSideModules";
+import { DEFAULT_LEADER_PERSON_OVERVIEW_SCOPE, parseLeaderPersonOverviewScope, type LeaderPersonOverviewScope } from "../utils/personOverviewScope";
 
 /**
  * Where it is stored which add-ons are on (see utils/addons.ts): one marked document in
@@ -100,4 +101,24 @@ export function subscribeAdminMenu(onChange: (hidden: HideableMenuTab[]) => void
 /** Shows or hides one entry of the admin menu. Only that entry's field is written, so the other choices stand. */
 export async function saveAdminMenuEntry(tab: HideableMenuTab, shown: boolean): Promise<void> {
   await setDoc(addonsRef(), { recordType: ADDONS_RECORD, adminMenu: { [tab]: shown } }, { merge: true });
+}
+
+/** Follows how much of Personoversikt group leaders may see ("own_group" or "all_groups"). */
+export function subscribeLeaderPersonOverviewScope(
+  onChange: (scope: LeaderPersonOverviewScope) => void,
+  onError: (error: Error) => void
+): () => void {
+  return onSnapshot(
+    addonsRef(),
+    (snapshot) => {
+      if (!snapshot.exists() && snapshot.metadata.fromCache) return;
+      onChange(snapshot.exists() ? parseLeaderPersonOverviewScope(snapshot.data()) : DEFAULT_LEADER_PERSON_OVERVIEW_SCOPE);
+    },
+    onError
+  );
+}
+
+/** Stores the administrator's choice of group leader access in Personoversikt ("own_group" or "all_groups"). */
+export async function saveLeaderPersonOverviewScope(scope: LeaderPersonOverviewScope): Promise<void> {
+  await setDoc(addonsRef(), { recordType: ADDONS_RECORD, leaderPersonOverviewScope: scope }, { merge: true });
 }

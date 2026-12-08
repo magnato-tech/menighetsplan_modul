@@ -1,6 +1,6 @@
 import React from "react";
 import { Link } from "react-router-dom";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, PlayCircle } from "lucide-react";
 import { MinSideFrame } from "../../components/minSide/MinSideFrame";
 
 /** Where the guide for group leaders lives on Min side, so it can be linked to from anywhere. */
@@ -30,6 +30,16 @@ export const GroupLeaderGuidePage: React.FC = () => (
         Som gruppeleder er du den som viser dine medlemmer Min side og spør dem om oppgaver. Her ser du hva du ser, hva de ser, og hvordan du
         hjelper dem i gang.
       </p>
+      <div>
+        <Link
+          id="link-guide-group-leader-demo"
+          to="/minside?demo=gruppeleder"
+          className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-sm font-bold text-emerald-800 transition-colors"
+        >
+          <PlayCircle className="w-4 h-4" aria-hidden="true" />
+          Start interaktiv omvisning (9 steg)
+        </Link>
+      </div>
 
       <h2 className={heading}>Din rolle</h2>
       <p className={text}>
