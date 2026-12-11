@@ -4,7 +4,7 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import type { AdminGatheringItem } from "../src/hooks/useAppHooks";
 import type { Gathering, Group } from "../src/types";
-import { calendarKindOf, defaultMonthDay, filterByKinds, monthWeeks, weekDays, weekNumber } from "../src/utils/adminCalendar";
+import { calendarKindOf, dayHours, defaultMonthDay, filterByKinds, isAllDayEvent, monthWeeks, weekDays, weekHourRange, weekNumber } from "../src/utils/adminCalendar";
 import { GatheringsCalendar } from "../src/pages/admin/tabs/gatherings/GatheringsCalendar";
 
 // «Kalender» in the planner: the filter buttons, and the events as a month or a week that are opened,
@@ -98,6 +98,56 @@ describe("Dagene i en måned og en uke", () => {
   });
 });
 
+describe("Uken som timer", () => {
+  const cell = (day: string, events: Gathering[]) => ({ date: new Date(`${day}T12:00:00`), events });
+  const minutes = (hours: number, mins = 0) => hours * 60 + mins;
+
+  test("et arrangement står fra start til slutt, og et uten slutt tar en time", () => {
+    const placed = dayHours(cell("2026-12-13", [
+      event("advent", "2026-12-13", { startsAt: at("2026-12-13", "17:00"), endsAt: at("2026-12-13", "18:30") }),
+      event("bønn", "2026-12-13", { startsAt: at("2026-12-13", "09:15") }),
+    ])).timed;
+    expect(placed.map((p) => [p.gathering.id, p.startMinute, p.endMinute])).toEqual([
+      ["bønn", minutes(9, 15), minutes(10, 15)],
+      ["advent", minutes(17), minutes(18, 30)],
+    ]);
+  });
+
+  test("et kort arrangement tegnes som en halv time", () => {
+    const [placed] = dayHours(cell("2026-12-13", [event("kort", "2026-12-13", { startsAt: at("2026-12-13", "10:00"), endsAt: at("2026-12-13", "10:10") })])).timed;
+    expect(placed.endMinute - placed.startMinute).toBe(30);
+  });
+
+  test("arrangementer som overlapper, står side om side; et som ikke overlapper, får hele bredden", () => {
+    const placed = dayHours(cell("2026-12-13", [
+      event("a", "2026-12-13", { startsAt: at("2026-12-13", "11:00"), endsAt: at("2026-12-13", "12:30") }),
+      event("b", "2026-12-13", { startsAt: at("2026-12-13", "11:30"), endsAt: at("2026-12-13", "12:00") }),
+      event("c", "2026-12-13", { startsAt: at("2026-12-13", "12:00"), endsAt: at("2026-12-13", "13:00") }),
+      event("d", "2026-12-13", { startsAt: at("2026-12-13", "18:00") }),
+    ])).timed;
+    const byId = Object.fromEntries(placed.map((p) => [p.gathering.id, [p.column, p.columns]]));
+    expect(byId).toEqual({ a: [0, 2], b: [1, 2], c: [1, 2], d: [0, 1] });
+  });
+
+  test("et arrangement over flere dager, og en dag uten klokkeslett, står over timene", () => {
+    const tur = event("tur", "2026-12-12", { startsAt: at("2026-12-12", "18:00"), endsAt: at("2026-12-14", "14:00") });
+    const dag = event("dag", "2026-12-13", { startsAt: at("2026-12-13", "00:00") });
+    expect(isAllDayEvent(tur)).toBe(true);
+    expect(isAllDayEvent(dag)).toBe(true);
+    expect(isAllDayEvent(event("x", "2026-12-13"))).toBe(false);
+    const hours = dayHours(cell("2026-12-13", [tur, dag]));
+    expect(hours.allDay.map((g) => g.id)).toEqual(["tur", "dag"]);
+    expect(hours.timed).toEqual([]);
+  });
+
+  test("timene er 08 til 22, og flere når noe ligger tidligere eller senere", () => {
+    expect(weekHourRange([{ allDay: [], timed: [] }])).toEqual({ from: 8, to: 22 });
+    const early = dayHours(cell("2026-12-13", [event("tidlig", "2026-12-13", { startsAt: at("2026-12-13", "06:30") })]));
+    const late = dayHours(cell("2026-12-13", [event("sent", "2026-12-13", { startsAt: at("2026-12-13", "22:00"), endsAt: at("2026-12-13", "23:15") })]));
+    expect(weekHourRange([early, late])).toEqual({ from: 6, to: 24 });
+  });
+});
+
 describe("Kalenderen på skjermen", () => {
   const items = [
     ...["a", "b", "c", "d"].map((id) => item(event(id, "2026-11-01"))),
@@ -137,12 +187,34 @@ describe("Kalenderen på skjermen", () => {
     expect(view.onNewOnDay).not.toHaveBeenCalled();
   });
 
-  test("uken viser alle arrangementene i sju kolonner, med liten skrift", () => {
+  test("uken viser alle arrangementene i sju kolonner med timene langs venstre kant, med liten skrift", () => {
     const view = vis("week");
     expect(view.container.querySelector("h3")!.textContent).toBe("Uke 45 · 2. nov. – 8. nov.");
-    expect(view.container.querySelector('[data-calendar-view="week"] > div:last-child')!.className).toContain("grid-cols-7");
+    const hours = view.container.querySelector("[data-calendar-hours]")!;
+    expect(hours.className).toContain("grid-cols-[3rem_repeat(7,minmax(0,1fr))]");
+    // From 08 to 22: the labels from 09:00 to 21:00 (the first line has none)
+    expect(hours.textContent).toContain("09:00");
+    expect(hours.textContent).toContain("21:00");
     expect(view.container.querySelectorAll("[data-calendar-day]")).toHaveLength(7);
     expect(view.container.querySelector("[data-calendar-event]")!.className).toContain("text-[10px]");
+  });
+
+  test("i uken står et arrangement på klokkeslettet sitt, så høyt som det varer", () => {
+    const handlers = { onAnchorChange: vi.fn(), onShowWeek: vi.fn(), onNewOnDay: vi.fn() };
+    const advent = event("advent", "2026-12-13", { title: "Adventssamling", startsAt: at("2026-12-13", "17:00"), endsAt: at("2026-12-13", "18:30") });
+    const view = render(
+      <MemoryRouter>
+        <GatheringsCalendar items={[item(advent)]} mode="week" anchor={new Date(2026, 11, 13)} narrow={false} {...handlers} />
+      </MemoryRouter>
+    );
+    const block = view.container.querySelector('[data-calendar-event="advent"]') as HTMLElement;
+    // 17:00 is nine hours below 08:00, at 44 pixels an hour; an hour and a half is 66 pixels
+    expect(block.style.top).toBe(`${9 * 44}px`);
+    expect(block.style.height).toBe(`${66 - 2}px`);
+    expect(block.textContent).toContain("17:00–18:30");
+    expect(block.getAttribute("href")).toBe("/admin/samling/advent?vis=bemanning");
+    fireEvent.click(block);
+    expect(handlers.onNewOnDay).not.toHaveBeenCalled();
   });
 });
 

@@ -1,7 +1,7 @@
 import type { Gathering, Group } from "../types";
 import { isGroupGathering, isWorshipService } from "./gatherings";
 import { visibilityOf } from "./visibility";
-import { buildMonthGrid, dayBounds, isContinuationDay, occursOnDay, type CalendarMonthCell } from "./calendarMonth";
+import { buildMonthGrid, dayBounds, isContinuationDay, lastsMoreThanOneDay, occursOnDay, type CalendarMonthCell } from "./calendarMonth";
 
 // The calendar in the planner («Kalender»): which filter button an event falls under, and the days of
 // a month or a week to draw. Only for the admin; the website has its own calendar module.
@@ -97,4 +97,94 @@ export function defaultMonthDay(cells: CalendarMonthCell[], today: Date = new Da
   const day = ahead ?? shown.find((cell) => cell.events.length > 0);
   if (day) return dayKey(day.date);
   return shown.some((cell) => dayKey(cell.date) === todayKey) || shown.length === 0 ? todayKey : dayKey(shown[0].date);
+}
+
+// ---------- The week as hours ----------
+
+/** How long an event without an end takes up in the week, and the least height one is drawn with. */
+export const ASSUMED_MINUTES = 60;
+export const SHORTEST_MINUTES = 30;
+/** The hours the week shows when nothing lies earlier or later. */
+export const WEEK_HOURS = { from: 8, to: 22 };
+
+/** An event with a time of day, placed on its day: minutes since midnight, and its column among those it overlaps. */
+export interface TimedEvent {
+  gathering: Gathering;
+  startMinute: number;
+  endMinute: number;
+  column: number;
+  columns: number;
+}
+
+/** One day of the week as hours: the events that take the whole day, and those with a time. */
+export interface DayHours {
+  allDay: Gathering[];
+  timed: TimedEvent[];
+}
+
+const minutesIntoDay = (time: number, dayStart: number): number => Math.round((time - dayStart) / 60000);
+
+/**
+ * Whether an event takes the whole day in the week, above the hours: one that lasts more than one day,
+ * or one that starts at midnight without an end (a day without a time, as the church's calendar can
+ * send it).
+ */
+export function isAllDayEvent(g: Pick<Gathering, "startsAt" | "endsAt">): boolean {
+  if (lastsMoreThanOneDay(g)) return true;
+  const start = new Date(g.startsAt);
+  const atMidnight = start.getHours() === 0 && start.getMinutes() === 0;
+  return atMidnight && (!g.endsAt || Date.parse(g.endsAt) >= dayBounds(start).end + 1);
+}
+
+/**
+ * The events of one day placed on its hours. An event without an end takes an hour; a short one is drawn
+ * as half an hour. Events that overlap stand side by side, each in its own column, as in Google Calendar.
+ */
+export function dayHours(cell: Pick<CalendarMonthCell, "date" | "events">): DayHours {
+  const { start: dayStart } = dayBounds(cell.date);
+  const allDay: Gathering[] = [];
+  const placed: Omit<TimedEvent, "column" | "columns">[] = [];
+  for (const g of cell.events) {
+    if (isAllDayEvent(g) || isContinuationDay(g, dayStart)) {
+      allDay.push(g);
+      continue;
+    }
+    const startMinute = minutesIntoDay(Date.parse(g.startsAt), dayStart);
+    const end = g.endsAt ? Date.parse(g.endsAt) : NaN;
+    const lasts = Number.isFinite(end) && end > Date.parse(g.startsAt) ? minutesIntoDay(end, dayStart) - startMinute : ASSUMED_MINUTES;
+    const endMinute = Math.min(24 * 60, startMinute + Math.max(lasts, SHORTEST_MINUTES));
+    placed.push({ gathering: g, startMinute, endMinute });
+  }
+  placed.sort((a, b) => a.startMinute - b.startMinute || b.endMinute - a.endMinute);
+
+  // Groups of events that overlap one another, each event in the first column that is free
+  const timed: TimedEvent[] = [];
+  let group: TimedEvent[] = [];
+  let groupEnd = -1;
+  const closeGroup = () => {
+    const columns = Math.max(0, ...group.map((event) => event.column + 1));
+    for (const event of group) timed.push({ ...event, columns });
+    group = [];
+  };
+  for (const event of placed) {
+    if (event.startMinute >= groupEnd) {
+      closeGroup();
+      groupEnd = -1;
+    }
+    const taken = new Set(group.filter((other) => other.endMinute > event.startMinute).map((other) => other.column));
+    let column = 0;
+    while (taken.has(column)) column++;
+    group.push({ ...event, column, columns: 0 });
+    groupEnd = Math.max(groupEnd, event.endMinute);
+  }
+  closeGroup();
+  return { allDay, timed };
+}
+
+/** The hours the week shows: from 08 to 22, and wider when an event lies earlier or later. */
+export function weekHourRange(days: DayHours[]): { from: number; to: number } {
+  const timed = days.flatMap((day) => day.timed);
+  const earliest = Math.min(WEEK_HOURS.from * 60, ...timed.map((event) => event.startMinute));
+  const latest = Math.max(WEEK_HOURS.to * 60, ...timed.map((event) => event.endMinute));
+  return { from: Math.max(0, Math.floor(earliest / 60)), to: Math.min(24, Math.ceil(latest / 60)) };
 }
