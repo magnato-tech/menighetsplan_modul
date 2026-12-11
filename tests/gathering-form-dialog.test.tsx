@@ -274,6 +274,27 @@ describe("Det store skjemaet for et arrangement som finnes", () => {
     expect(onSave.mock.calls[0][0]).toMatchObject({ title: "Høstfest", cancelled: true });
     expect(onSave.mock.calls[0][1]).toEqual({ templateId: null, days: [] });
   });
+
+  test("koblet til kirkens kalender kan tid og dato likevel endres: kalenderens endringer er bare forslag", () => {
+    const onSave = vi.fn((_values: GatheringFormValues, _choices: GatheringFormChoices) => ({ success: true }));
+    render(
+      <GatheringFormDialog
+        isNew={false}
+        initial={newGatheringForm({ title: "Adventsamling", date: "2026-12-13", time: "18:00", groupId: "lovsang" })}
+        groups={groups}
+        showGroup
+        calendarLinked
+        onSave={onSave}
+        onClose={() => {}}
+      />
+    );
+
+    expect(screen.getByText(/Koblet til kirkens kalender/)).toBeTruthy();
+    fireEvent.change(screen.getByLabelText("Starter kl."), { target: { value: "17:00" } });
+    fireEvent.change(screen.getByLabelText("Dato"), { target: { value: "2026-12-14" } });
+    fireEvent.click(screen.getByRole("button", { name: "Lagre endringer" }));
+    expect(onSave.mock.calls[0][0]).toMatchObject({ title: "Adventsamling", date: "2026-12-14", time: "17:00" });
+  });
 });
 
 describe("Arrangementer i admin", () => {
