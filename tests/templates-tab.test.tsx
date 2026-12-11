@@ -85,8 +85,7 @@ describe("Siden «Maler»", () => {
     expect((within(form).getByLabelText("Starter kl.") as HTMLInputElement).value).toBe("11:00");
     expect((within(form).getByLabelText("Slutter kl. (valgfritt)") as HTMLInputElement).value).toBe("12:32");
     expect((within(form).getByLabelText("Arrangementet gjentas") as HTMLInputElement).checked).toBe(true);
-    const malSection = within(form).getByRole("region", { name: "Start fra en mal" });
-    expect(within(malSection).getAllByRole("button", { name: /Gudstjeneste/ })[0].getAttribute("aria-pressed")).toBe("true");
+    expect((within(form).getByLabelText("Mal") as HTMLSelectElement).value).toBe("mal-1");
   });
 
   test("en mal slettes først etter bekreftelse", async () => {

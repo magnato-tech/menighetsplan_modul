@@ -142,6 +142,20 @@ export const GatheringFormDialog: React.FC<GatheringFormDialogProps> = ({
     else setError(result.error || "Arrangementet kunne ikke lagres.");
   };
 
+  const chosenTemplate = templates.find((template) => template.id === templateId) ?? null;
+  // A new event says what kind it is at the top, beside the template; a changed one under «Om arrangementet»
+  const worshipChoice = (
+    <label className="flex items-center gap-2.5 text-sm text-slate-800 cursor-pointer">
+      <input
+        type="checkbox"
+        checked={values.isGudstjeneste}
+        onChange={(e) => set({ isGudstjeneste: e.target.checked })}
+        className="w-4 h-4 rounded border-slate-300"
+      />
+      Dette er en gudstjeneste
+    </label>
+  );
+
   const heading = isNew ? "Nytt arrangement" : "Rediger arrangement";
   const submitLabel = !isNew ? "Lagre endringer" : repeats && days.length > 1 ? `Opprett ${days.length} arrangementer` : "Opprett arrangement";
 
@@ -169,66 +183,53 @@ export const GatheringFormDialog: React.FC<GatheringFormDialogProps> = ({
               <section aria-labelledby="gathering-form-template" className="p-4 sm:p-5 rounded-2xl bg-white border border-slate-200 space-y-3">
                 <h3 id="gathering-form-template" className={sectionTitle}>
                   <LayoutTemplate className="w-4 h-4 text-indigo-600" aria-hidden="true" />
-                  Start fra en mal
+                  Hva slags arrangement
                 </h3>
                 {templates.length === 0 ? (
                   <p className="text-xs text-slate-600">Ingen maler er laget ennå. En mal lages under «Maler» i menyen, eller av et arrangement som alt er satt opp.</p>
                 ) : (
-                  <>
-                    <p className="text-xs text-slate-600">Malen fyller inn skjemaet, og arrangementet får malens program og oppgaver. Alt kan endres etterpå.</p>
-                    <div className="grid grid-cols-2 lg:grid-cols-4 gap-2">
-                      {templates.map((template) => (
-                        <div
-                          key={template.id}
-                          className={`flex rounded-xl border overflow-hidden transition-colors ${
-                            templateId === template.id ? "border-indigo-500 bg-indigo-50" : "border-slate-200 bg-white hover:border-indigo-300"
-                          }`}
+                  <div>
+                    <label htmlFor="gathering-template" className={label}>
+                      Mal
+                    </label>
+                    <div className="flex items-stretch gap-2">
+                      <select
+                        id="gathering-template"
+                        value={templateId ?? ""}
+                        onChange={(e) => {
+                          const template = templates.find((candidate) => candidate.id === e.target.value);
+                          if (template) startFrom(template);
+                          else setTemplateId(null);
+                        }}
+                        className={field}
+                      >
+                        <option value="">Ingen mal</option>
+                        {templates.map((template) => (
+                          <option key={template.id} value={template.id}>
+                            {template.name} (kl. {template.time} · {template.program.length} programpunkter)
+                          </option>
+                        ))}
+                      </select>
+                      {templateEditor && chosenTemplate && (
+                        <button
+                          type="button"
+                          onClick={() => setEditingTemplate(chosenTemplate)}
+                          aria-label={`Rediger malen ${chosenTemplate.name}`}
+                          title="Rediger malen før du oppretter"
+                          className="shrink-0 px-3 rounded-xl border border-slate-300 bg-white text-slate-500 hover:text-indigo-700 hover:border-indigo-300 cursor-pointer"
                         >
-                          <button
-                            type="button"
-                            aria-pressed={templateId === template.id}
-                            onClick={() => startFrom(template)}
-                            className="flex-1 min-w-0 text-left px-3 py-2.5 cursor-pointer"
-                          >
-                            <span className="block text-sm font-bold text-slate-900">{template.name}</span>
-                            <span className="block text-[11px] text-slate-500">
-                              Kl. {template.time} · {template.program.length} programpunkter
-                            </span>
-                          </button>
-                          {templateEditor && (
-                            <button
-                              type="button"
-                              onClick={() => setEditingTemplate(template)}
-                              aria-label={`Rediger malen ${template.name}`}
-                              className="shrink-0 px-2.5 border-l border-slate-200 text-slate-500 hover:text-indigo-700 hover:bg-indigo-50/80 cursor-pointer"
-                            >
-                              <Edit3 className="w-4 h-4" aria-hidden="true" />
-                            </button>
-                          )}
-                        </div>
-                      ))}
-                    </div>
-                    {templateId && (
-                      <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
-                        {templateEditor && (
-                          <button
-                            type="button"
-                            onClick={() => {
-                              const template = templates.find((candidate) => candidate.id === templateId);
-                              if (template) setEditingTemplate(template);
-                            }}
-                            className="text-xs font-semibold text-indigo-700 underline cursor-pointer"
-                          >
-                            Rediger malen før du oppretter
-                          </button>
-                        )}
-                        <button type="button" onClick={() => setTemplateId(null)} className="text-xs font-semibold text-slate-600 underline cursor-pointer">
-                          Ikke bruk mal: opprett uten program og oppgaver
+                          <Edit3 className="w-4 h-4" aria-hidden="true" />
                         </button>
-                      </div>
-                    )}
-                  </>
+                      )}
+                    </div>
+                    <p className="mt-1.5 text-xs text-slate-600">
+                      {chosenTemplate
+                        ? "Malen fyller inn skjemaet, og arrangementet får malens program og oppgaver. Alt kan endres etterpå."
+                        : "Uten mal opprettes arrangementet uten program og oppgaver."}
+                    </p>
+                  </div>
                 )}
+                {worshipChoice}
               </section>
             )}
 
@@ -342,15 +343,7 @@ export const GatheringFormDialog: React.FC<GatheringFormDialogProps> = ({
                   </select>
                 </div>
               )}
-              <label className="flex items-center gap-2.5 text-sm text-slate-800 cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={values.isGudstjeneste}
-                  onChange={(e) => set({ isGudstjeneste: e.target.checked })}
-                  className="w-4 h-4 rounded border-slate-300"
-                />
-                Dette er en gudstjeneste
-              </label>
+              {!isNew && worshipChoice}
             </section>
 
             <section aria-labelledby="gathering-form-visibility" className="p-4 sm:p-5 rounded-2xl bg-white border border-slate-200 space-y-3">
