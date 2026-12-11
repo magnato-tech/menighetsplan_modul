@@ -149,6 +149,14 @@ describe("Et arrangement fra en mal", () => {
     expect(values).toMatchObject({ title: "Gudstjeneste", date: "2026-11-01", time: "11:00", endTime: "12:32", location: "Kirkesalen", isGudstjeneste: true, summary: "Velkommen til gudstjeneste.", imageUrl: "media:m1", groupId: "g1" });
   });
 
+  test("«Vis i Program» følger malen: på uten merke, av når malen sier det", () => {
+    expect(standardServiceTemplate(roles).inProgramme).toBe(true);
+    expect(formValuesFromTemplate({ ...template, inProgramme: undefined }, form({ inProgramme: false })).inProgramme).toBe(true);
+    const values = formValuesFromTemplate({ ...template, inProgramme: false }, form());
+    expect(values.inProgramme).toBe(false);
+    expect(planGathering(values, { template, roles }).gathering.inProgramme).toBe(false);
+  });
+
   test("får programmet og oppgavene, og er merket med malen", () => {
     const plan = planGathering(form(), { template, roles });
     expect(plan.gathering).toMatchObject({ title: "Gudstjeneste", templateId: "mal-1", startsAt: combineDateAndTimeToIso("2026-10-18", "11:00") });
@@ -233,7 +241,7 @@ describe("En mal laget av et arrangement", () => {
   const made = templateFromGathering(gathering, stored.tasks, roles, "Søndagsgudstjeneste");
 
   test("har arrangementets fakta og presentasjon", () => {
-    expect(made).toMatchObject({ name: "Søndagsgudstjeneste", title: "Gudstjeneste", time: "11:00", durationMinutes: 92, location: "Kirkesalen", isGudstjeneste: true, summary: "Velkommen." });
+    expect(made).toMatchObject({ name: "Søndagsgudstjeneste", title: "Gudstjeneste", time: "11:00", durationMinutes: 92, location: "Kirkesalen", isGudstjeneste: true, inProgramme: true, summary: "Velkommen." });
     expect(made.id).not.toBe("mal-1");
   });
 

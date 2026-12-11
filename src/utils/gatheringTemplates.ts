@@ -51,6 +51,8 @@ export interface GatheringTemplate {
   location?: string;
   groupId?: string;
   isGudstjeneste: boolean;
+  /** Events made from the template stand under Program on Min side. Left out: yes. */
+  inProgramme?: boolean;
   visibility: GatheringVisibility;
   imageUrl?: string;
   imageAlt?: string;
@@ -201,6 +203,7 @@ export function formValuesFromTemplate(template: GatheringTemplate, values: Gath
     location: template.location ?? "",
     groupId: template.groupId || values.groupId,
     isGudstjeneste: template.isGudstjeneste,
+    inProgramme: template.inProgramme !== false,
     visibility: template.visibility,
     imageUrl: template.imageUrl ?? "",
     imageAlt: template.imageAlt ?? "",
@@ -368,6 +371,7 @@ export function templateFromGathering(gathering: Gathering, tasks: readonly Task
     location: gathering.location,
     groupId: gathering.groupId,
     isGudstjeneste: isWorshipService(gathering),
+    inProgramme: gathering.inProgramme !== false,
     visibility: visibilityOf(gathering),
     imageUrl: gathering.imageUrl,
     imageAlt: gathering.imageAlt,
@@ -420,6 +424,7 @@ export function standardServiceTemplate(roles: readonly VolunteerRole[]): Gather
     time: "11:00",
     durationMinutes: 92,
     isGudstjeneste: true,
+    inProgramme: true,
     visibility: "offentlig",
     program: STANDARD_SERVICE_PROGRAM.map(([offsetMinutes, durationMinutes, title, roleName, description]) => ({
       id: newId("item"),

@@ -192,6 +192,18 @@ describe("Det store skjemaet for et nytt arrangement", () => {
       expect(onSave.mock.calls[0][1]).toEqual({ templateId: "mal-gudstjeneste", days: [] });
     });
 
+    test("«Vis i Program» følger malen som velges, og kan endres for arrangementet", () => {
+      show({ date: "2026-10-18" }, { templates: [service, { ...youth, inProgramme: false }] });
+      const box = () => screen.getByLabelText(/^Vis i Program på Min side/) as HTMLInputElement;
+      fireEvent.change(screen.getByLabelText("Mal"), { target: { value: "mal-ungdom" } });
+      expect(box().checked).toBe(false);
+      fireEvent.change(screen.getByLabelText("Mal"), { target: { value: "mal-gudstjeneste" } });
+      expect(box().checked).toBe(true);
+      fireEvent.click(box());
+      save();
+      expect(onSave.mock.calls[0][0]).toMatchObject({ inProgramme: false });
+    });
+
     test("velges malen bort, er arrangementet ikke en gudstjeneste", () => {
       show({ date: "2026-10-18" }, { templates: [service] });
       fireEvent.change(screen.getByLabelText("Mal"), { target: { value: "mal-gudstjeneste" } });
