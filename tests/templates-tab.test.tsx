@@ -10,10 +10,14 @@ import { answerConfirm } from "./support/confirmDialog";
 
 const { library, service } = vi.hoisted(() => ({
   library: { templates: [] as unknown[], ready: true },
-  service: { save: vi.fn(async (_template: unknown) => true), remove: vi.fn(async (_id: string) => true) },
+  service: {
+    save: vi.fn(async (_template: unknown) => true),
+    remove: vi.fn(async (_id: string) => true),
+    chooseDefault: vi.fn(async (_templates: unknown, _id: string | null) => true),
+  },
 }));
 vi.mock("../src/hooks/useGatheringTemplates", () => ({ useGatheringTemplates: () => library }));
-vi.mock("../src/services/gatheringTemplates", () => ({ saveGatheringTemplate: service.save, deleteGatheringTemplate: service.remove }));
+vi.mock("../src/services/gatheringTemplates", () => ({ saveGatheringTemplate: service.save, deleteGatheringTemplate: service.remove, chooseDefaultTemplate: service.chooseDefault }));
 vi.mock("../src/demo", () => ({ DEMO: null }));
 
 import { TemplateFormDialog } from "../src/components/gathering/TemplateFormDialog";
@@ -86,6 +90,23 @@ describe("Siden «Maler»", () => {
     expect((within(form).getByLabelText("Slutter kl. (valgfritt)") as HTMLInputElement).value).toBe("12:32");
     expect((within(form).getByLabelText("Arrangementet gjentas") as HTMLInputElement).checked).toBe(true);
     expect((within(form).getByLabelText("Mal") as HTMLSelectElement).value).toBe("mal-1");
+  });
+
+  test("én mal kan velges som standard for nytt arrangement, og velges bort igjen", async () => {
+    const other = { ...standard, id: "mal-2", name: "Ungdomsmøte", isGudstjeneste: false };
+    library.templates = [standard, other];
+    show();
+    expect(screen.queryByText("Standard")).toBeNull();
+    fireEvent.click(screen.getAllByRole("button", { name: "Bruk som standard" })[0]);
+    await waitFor(() => expect(service.chooseDefault).toHaveBeenCalledWith(library.templates, "mal-1"));
+    expect(showFeedback).toHaveBeenCalledWith("«Gudstjeneste» er valgt når du lager et nytt arrangement");
+
+    cleanup();
+    library.templates = [{ ...standard, isDefault: true }, other];
+    show();
+    expect(screen.getByText("Standard")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Ikke standard" }));
+    await waitFor(() => expect(service.chooseDefault).toHaveBeenLastCalledWith(library.templates, null));
   });
 
   test("en mal slettes først etter bekreftelse", async () => {

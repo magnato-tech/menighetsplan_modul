@@ -58,6 +58,7 @@ import type { StudioData } from "../src/pages/admin/studio";
 import { chooseDemoLevel, forgetDemoLevel } from "../src/services/demoLevel";
 import type { Gathering, Task, VolunteerRole } from "../src/types";
 import { combineDateAndTimeToIso } from "../src/utils/dates";
+import { isWorshipService } from "../src/utils/gatherings";
 import { newGatheringForm, type GatheringFormValues } from "../src/utils/gatheringForm";
 import type { GatheringTemplate } from "../src/utils/gatheringTemplates";
 import { standardServiceTemplate } from "../src/utils/gatheringTemplates";
@@ -90,7 +91,9 @@ describe("Det store skjemaet for et nytt arrangement", () => {
   const series = () => screen.getByRole("region", { name: "Gjenta som serie" });
 
   test("har alle feltene, og lagrer det som er fylt ut, uten mal og uten serie", () => {
-    show();
+    show({ isGudstjeneste: false });
+    // Whether it is a worship service follows the template: a new event has no box for it
+    expect(screen.queryByLabelText("Dette er en gudstjeneste")).toBeNull();
     write("Tittel", "Høstfest");
     write("Dato", "2026-10-18");
     write("Starter kl.", "17:00");
@@ -99,7 +102,6 @@ describe("Det store skjemaet for et nytt arrangement", () => {
     write("Tema (valgfritt)", "Takk");
     write("Bibeltekst (valgfritt)", "Sal 100");
     write("Ansvarlig gruppe", "kalender");
-    fireEvent.click(screen.getByLabelText("Dette er en gudstjeneste"));
     fireEvent.click(screen.getByRole("radio", { name: /Fremhevet/ }));
     save();
 
@@ -149,13 +151,10 @@ describe("Det store skjemaet for et nytt arrangement", () => {
   describe("fra en mal", () => {
     test("uten maler sier skjemaet hvor en mal lages", () => {
       show();
-      const section = screen.getByRole("region", { name: "Hva slags arrangement" });
-      expect(within(section).getByText(/Ingen maler er laget ennå/)).toBeTruthy();
-      // What kind of event it is, is still chosen at the top
-      expect(within(section).getByLabelText("Dette er en gudstjeneste")).toBeTruthy();
+      expect(within(screen.getByRole("region", { name: "Hva slags arrangement" })).getByText(/Ingen maler er laget ennå/)).toBeTruthy();
     });
 
-    test("malen velges i en liste øverst, ved siden av om det er en gudstjeneste, og fyller inn skjemaet", () => {
+    test("malen velges i en liste øverst, fyller inn skjemaet og sier om det er en gudstjeneste", () => {
       show({ date: "2026-10-18" }, { templates: [service, youth] });
       const section = screen.getByRole("region", { name: "Hva slags arrangement" });
       const choice = within(section).getByLabelText("Mal") as HTMLSelectElement;
@@ -165,21 +164,49 @@ describe("Det store skjemaet for et nytt arrangement", () => {
         "Gudstjeneste (kl. 11:00 · 18 programpunkter)",
         "Ungdomsmøte (kl. 19:00 · 0 programpunkter)",
       ]);
-      // The choice of worship service stands in the same part, not further down
-      expect(within(section).getByLabelText("Dette er en gudstjeneste")).toBeTruthy();
-      expect(within(screen.getByRole("region", { name: "Om arrangementet" })).queryByLabelText("Dette er en gudstjeneste")).toBeNull();
+      expect(screen.queryByLabelText("Dette er en gudstjeneste")).toBeNull();
 
       fireEvent.change(choice, { target: { value: "mal-ungdom" } });
       expect((screen.getByLabelText("Tittel") as HTMLInputElement).value).toBe("Ungdomsmøte");
       expect((screen.getByLabelText("Starter kl.") as HTMLInputElement).value).toBe("19:00");
       expect((screen.getByLabelText("Slutter kl. (valgfritt)") as HTMLInputElement).value).toBe("21:00");
-      expect((screen.getByLabelText("Dette er en gudstjeneste") as HTMLInputElement).checked).toBe(false);
+      expect(within(section).queryByText(/^En gudstjeneste\./)).toBeNull();
 
       fireEvent.change(choice, { target: { value: "mal-gudstjeneste" } });
-      expect((screen.getByLabelText("Dette er en gudstjeneste") as HTMLInputElement).checked).toBe(true);
+      expect(within(section).getByText(/^En gudstjeneste\./)).toBeTruthy();
 
       save();
+      expect(onSave.mock.calls[0][0]).toMatchObject({ isGudstjeneste: true });
       expect(onSave.mock.calls[0][1]).toEqual({ templateId: "mal-gudstjeneste", days: [] });
+    });
+
+    test("velges malen bort, er arrangementet ikke en gudstjeneste", () => {
+      show({ date: "2026-10-18" }, { templates: [service] });
+      fireEvent.change(screen.getByLabelText("Mal"), { target: { value: "mal-gudstjeneste" } });
+      fireEvent.change(screen.getByLabelText("Mal"), { target: { value: "" } });
+      save();
+      expect(onSave.mock.calls[0][0]).toMatchObject({ isGudstjeneste: false });
+    });
+
+    test("standardmalen står valgt i et tomt skjema", () => {
+      show({ isGudstjeneste: false }, { templates: [youth, { ...service, isDefault: true }], startFromDefaultTemplate: true });
+      expect((screen.getByLabelText("Mal") as HTMLSelectElement).value).toBe("mal-gudstjeneste");
+      expect((screen.getByLabelText("Tittel") as HTMLInputElement).value).toBe("Gudstjeneste");
+      save();
+      expect(onSave).not.toHaveBeenCalled(); // no date yet
+      fireEvent.change(screen.getByLabelText("Dato"), { target: { value: "2026-12-13" } });
+      save();
+      expect(onSave.mock.calls[0][0]).toMatchObject({ isGudstjeneste: true });
+      expect(onSave.mock.calls[0][1].templateId).toBe("mal-gudstjeneste");
+    });
+
+    test("standardmalen skriver ikke over det som alt står i skjemaet, og brukes bare når skjemaet ber om det", () => {
+      show({ title: "Adventsamling" }, { templates: [{ ...service, isDefault: true }], startFromDefaultTemplate: true });
+      expect((screen.getByLabelText("Mal") as HTMLSelectElement).value).toBe("");
+      expect((screen.getByLabelText("Tittel") as HTMLInputElement).value).toBe("Adventsamling");
+      cleanup();
+      show({}, { templates: [{ ...service, isDefault: true }] });
+      expect((screen.getByLabelText("Mal") as HTMLSelectElement).value).toBe("");
     });
 
     test("malen kan velges bort igjen: da opprettes arrangementet uten program og oppgaver", () => {
@@ -382,6 +409,24 @@ describe("Arrangementer i admin", () => {
     expect(createTask).not.toHaveBeenCalled();
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(showFeedback).toHaveBeenCalledWith("Nytt arrangement opprettet og lagt i kalenderen!");
+  });
+
+  test("«Nytt arrangement» starter med standardmalen, og uten standardmal er det ikke en gudstjeneste", () => {
+    library.templates = [{ ...service, isDefault: true }];
+    show();
+    let form = openFullForm();
+    expect((within(form).getByLabelText("Mal") as HTMLSelectElement).value).toBe("mal-gudstjeneste");
+    fireEvent.click(within(form).getByRole("button", { name: "Lukk" }));
+
+    cleanup();
+    library.templates = [service];
+    show();
+    form = openFullForm();
+    expect((within(form).getByLabelText("Mal") as HTMLSelectElement).value).toBe("");
+    fireEvent.change(within(form).getByLabelText("Tittel"), { target: { value: "Årsmøte" } });
+    fireEvent.change(within(form).getByLabelText("Dato"), { target: { value: "2027-01-19" } });
+    fireEvent.click(within(form).getByRole("button", { name: "Opprett arrangement" }));
+    expect(isWorshipService(stored.gatherings[0] as Gathering)).toBe(false);
   });
 
   test("et tomt sted lagres ikke", () => {

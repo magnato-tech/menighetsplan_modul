@@ -60,6 +60,8 @@ export interface GatheringTemplate {
   linkLabel?: string;
   program: TemplateProgramItem[];
   extraStaffing: TemplateStaffing[];
+  /** Chosen at the start of «Nytt arrangement». At most one template is the default. */
+  isDefault?: boolean;
   updatedAt?: string;
 }
 
@@ -432,4 +434,20 @@ export function standardServiceTemplate(roles: readonly VolunteerRole[]): Gather
 }
 
 /** A template as it is listed: sorted by name. */
+/** The template «Nytt arrangement» starts with, if the congregation has chosen one. */
+export function defaultTemplateOf<T extends Pick<GatheringTemplate, "isDefault">>(templates: readonly T[]): T | null {
+  return templates.find((template) => template.isDefault === true) ?? null;
+}
+
+/**
+ * The templates whose mark must change for `chosenId` to be the only default (null: none is).
+ * Only the ones that change are written.
+ */
+export function defaultTemplateChanges(templates: readonly Pick<GatheringTemplate, "id" | "isDefault">[], chosenId: string | null): { id: string; isDefault: boolean }[] {
+  return templates.flatMap((template) => {
+    const shouldBe = template.id === chosenId;
+    return Boolean(template.isDefault) === shouldBe ? [] : [{ id: template.id, isDefault: shouldBe }];
+  });
+}
+
 export const byTemplateName = (a: Pick<GatheringTemplate, "name">, b: Pick<GatheringTemplate, "name">): number => a.name.localeCompare(b.name, "nb");

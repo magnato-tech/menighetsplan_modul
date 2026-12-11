@@ -7,6 +7,8 @@ import {
   clockOf,
   applyTemplateToGathering,
   createPlannedGathering,
+  defaultTemplateChanges,
+  defaultTemplateOf,
   endClockOf,
   formValuesForTemplateApply,
   formValuesFromTemplate,
@@ -260,5 +262,22 @@ describe("Siste dato som foreslås for en serie", () => {
     expect(suggestedLastDay("2027-06-30")).toBe("2027-06-30");
     expect(suggestedLastDay("2027-07-01")).toBe("2028-06-30");
     expect(suggestedLastDay("")).toBe("");
+  });
+});
+
+describe("Standardmalen for nytt arrangement", () => {
+  test("er den som er merket, og ingen når ingen er merket", () => {
+    expect(defaultTemplateOf([{ id: "a" }, { id: "b", isDefault: true }])?.id).toBe("b");
+    expect(defaultTemplateOf([{ id: "a" }, { id: "b", isDefault: false }])).toBeNull();
+  });
+
+  test("bare malene som må endres, skrives: den nye får merket, den gamle mister det", () => {
+    const templates = [{ id: "a", isDefault: true }, { id: "b" }, { id: "c", isDefault: false }];
+    expect(defaultTemplateChanges(templates, "b")).toEqual([
+      { id: "a", isDefault: false },
+      { id: "b", isDefault: true },
+    ]);
+    expect(defaultTemplateChanges(templates, "a")).toEqual([]);
+    expect(defaultTemplateChanges(templates, null)).toEqual([{ id: "a", isDefault: false }]);
   });
 });

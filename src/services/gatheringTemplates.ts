@@ -1,8 +1,8 @@
-import { collection, onSnapshot, query, where } from "firebase/firestore";
+import { collection, doc, onSnapshot, query, where, writeBatch } from "firebase/firestore";
 import { CMS_COLLECTIONS } from "../data/collections";
 import { GATHERING_TEMPLATE_RECORD, gatheringTemplateFields } from "../data/settingsRecords";
 import { db, handleFirestoreError, OperationType } from "../firebase";
-import { byTemplateName, type GatheringTemplate } from "../utils/gatheringTemplates";
+import { byTemplateName, defaultTemplateChanges, type GatheringTemplate } from "../utils/gatheringTemplates";
 import { createDocument, deleteDocument } from "./firestore";
 import { reportWriteError } from "./writeErrors";
 
@@ -42,6 +42,24 @@ export async function deleteGatheringTemplate(templateId: string): Promise<boole
     return true;
   } catch (error) {
     reportWriteError("slette malen", error);
+    return false;
+  }
+}
+
+/**
+ * Makes one template the default for «Nytt arrangement», or none (null). The template that was
+ * the default before loses the mark in the same write.
+ */
+export async function chooseDefaultTemplate(templates: readonly GatheringTemplate[], chosenId: string | null): Promise<boolean> {
+  const changes = defaultTemplateChanges(templates, chosenId);
+  if (changes.length === 0) return true;
+  try {
+    const batch = writeBatch(db);
+    for (const { id, isDefault } of changes) batch.update(doc(db, CMS_COLLECTIONS.SETTINGS, id), { isDefault });
+    await batch.commit();
+    return true;
+  } catch (error) {
+    reportWriteError("velge standardmal", error);
     return false;
   }
 }
