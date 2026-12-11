@@ -407,6 +407,7 @@ describe("Bemanning som tabell", () => {
   ];
   const assignTaskToPerson = vi.fn(() => ({ success: true }));
   const removeAssignment = vi.fn(() => ({ success: true }));
+  const assignGuestToTask = vi.fn(() => ({ success: true }));
   const tableDetail = {
     ...detail,
     removeAssignment,
@@ -416,6 +417,8 @@ describe("Bemanning som tabell", () => {
     membersOf: () => people,
     groupMembers: people,
     allPersons: people,
+    assignGuestToTask,
+    guestNamesFor: (_taskId: string, typed: string) => (typed.toLowerCase().startsWith("p") ? ["Pastor Per"] : []),
   } as unknown as GatheringDetail;
   const showTable = (canAdminister = true) => {
     render(<StaffingView detail={tableDetail} rows={rowsOf(details)} canAdminister={canAdminister} showToast={() => undefined} />);
@@ -456,6 +459,35 @@ describe("Bemanning som tabell", () => {
     fireEvent.focus(screen.getByRole("combobox", { name: "Legg til person på Møtevert" }));
     fireEvent.click(screen.getByRole("button", { name: "Forespør Anna Ask" }));
     expect(assignTaskToPerson).toHaveBeenCalledWith("Møtevert", "p-anna", "pending");
+  });
+
+  test("et navn som ikke står i registeret, settes på som gjest etter et spørsmål, og bare av administrator", () => {
+    showTable();
+    const field = screen.getByRole("combobox", { name: "Legg til person på Møtevert" });
+    fireEvent.focus(field);
+    fireEvent.change(field, { target: { value: "Arne" } });
+    // Someone in the register matches, so there is no «Tildel» for the name
+    expect(screen.queryByRole("button", { name: "Tildel Arne som gjest" })).toBeNull();
+
+    fireEvent.change(field, { target: { value: "Gunnar Gjest" } });
+    fireEvent.click(screen.getByRole("button", { name: "Tildel Gunnar Gjest som gjest" }));
+    expect(assignGuestToTask).not.toHaveBeenCalled();
+    expect(screen.getByText(/Navnet lagres bare på oppgaven/)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Ja, sett på som gjest" }));
+    expect(assignGuestToTask).toHaveBeenCalledWith("Møtevert", "Gunnar Gjest");
+
+    // A guest from before is offered when the name is typed, and goes straight on
+    fireEvent.focus(field);
+    fireEvent.change(field, { target: { value: "Pa" } });
+    fireEvent.click(screen.getByRole("button", { name: /^Pastor Per/ }));
+    expect(assignGuestToTask).toHaveBeenCalledWith("Møtevert", "Pastor Per");
+
+    cleanup();
+    showTable(false);
+    const own = screen.getByRole("combobox", { name: "Legg til person på Barnekirke" });
+    fireEvent.focus(own);
+    fireEvent.change(own, { target: { value: "Gunnar Gjest" } });
+    expect(screen.queryByRole("button", { name: /som gjest$/ })).toBeNull();
   });
 
   test("en leder kan bare endre rollene til sitt eget team", () => {

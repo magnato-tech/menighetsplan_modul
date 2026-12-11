@@ -28,6 +28,8 @@ export const GroupActivitiesTaskRow: React.FC<GroupActivitiesTaskRowProps> = ({ 
     giveTaskBack,
     volunteerRoles,
     confirm,
+    guestNamesFor,
+    quickAssignGuest,
     showToast,
   } = actions;
   const [menuOpen, setMenuOpen] = useState(false);
@@ -63,13 +65,17 @@ export const GroupActivitiesTaskRow: React.FC<GroupActivitiesTaskRowProps> = ({ 
             return (
               <span
                 key={assignment.id}
-                title={`${person?.name || "Ukjent"}: ${statusText}`}
+                title={`${person?.name || assignment.personName || "Ukjent"}: ${statusText}`}
                 className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md border text-[11px] font-medium ${pillClass}`}
               >
                 <Icon className="w-3 h-3 shrink-0" aria-hidden="true" />
-                <span>{person?.name || "Ukjent"}</span>
-                {group && person && !isInGroup(group, person.id) && (
-                  <span className="text-[10px] font-semibold opacity-75">Vikar</span>
+                <span>{person?.name || assignment.personName || "Ukjent"}</span>
+                {assignment.guest === true ? (
+                  <span className="text-[10px] font-semibold opacity-75">Gjest</span>
+                ) : (
+                  group && person && !isInGroup(group, person.id) && (
+                    <span className="text-[10px] font-semibold opacity-75">Vikar</span>
+                  )
                 )}
                 <span className="sr-only">{statusText}</span>
                 {person && (response === "pending" || response === "confirmed") && sameDayOf(person.id, gathering.startsAt, task.id).length > 0 && (
@@ -156,6 +162,9 @@ export const GroupActivitiesTaskRow: React.FC<GroupActivitiesTaskRowProps> = ({ 
           sameDayLoadsOf={(personId) => sameDayOf(personId, gathering.startsAt, task.id)}
           mode="group"
           onAssign={(personId, personName, response) => quickAssign(task.id, personId, personName, response)}
+          roleTitle={task.title}
+          guestNamesFor={guestNamesFor ? (typed) => guestNamesFor(task.id, typed) : undefined}
+          onAssignGuest={quickAssignGuest ? (name) => quickAssignGuest(task.id, name) : undefined}
           onClose={() => onToggleQuickAssign(task.id)}
           autoFocus
           defaultOpen

@@ -3,6 +3,7 @@ import { AlertTriangle, Send } from "lucide-react";
 import type { Person } from "../../types";
 import type { GatheringDetail } from "./gatheringDetail";
 import { assignCandidates } from "../../utils/assignCandidates";
+import { GuestOffer } from "../staffing/GuestOffer";
 import type { AssignMode } from "./StaffingRosterRowCard";
 
 interface StaffingPersonFieldProps {
@@ -11,6 +12,8 @@ interface StaffingPersonFieldProps {
   roleTitle: string;
   canAdminister: boolean;
   onPick: (person: Person, mode: AssignMode) => void;
+  /** Given for an admin: a name not in the register can be put on as a guest (utils/guests.ts). */
+  onPickGuest?: (name: string) => void;
 }
 
 /** How many names the list shows at once; typing narrows it. */
@@ -21,8 +24,8 @@ const SHOWN = 8;
  * puts the person on the role (Tildel). «Forespør» beside a name sends a request instead. The same
  * people are offered as in the sheet from «Fyll plassen» (utils/assignCandidates.ts).
  */
-export const StaffingPersonField: React.FC<StaffingPersonFieldProps> = ({ detail, taskId, roleTitle, canAdminister, onPick }) => {
-  const { gathering, groupMembers, membersOf, allPersons, tasksWithDetails } = detail;
+export const StaffingPersonField: React.FC<StaffingPersonFieldProps> = ({ detail, taskId, roleTitle, canAdminister, onPick, onPickGuest }) => {
+  const { gathering, groupMembers, membersOf, allPersons, tasksWithDetails, guestNamesFor } = detail;
   const [query, setQuery] = useState("");
   const [open, setOpen] = useState(false);
   const taskGroup = tasksWithDetails.find((td) => td.task.id === taskId)?.taskGroup;
@@ -40,6 +43,11 @@ export const StaffingPersonField: React.FC<StaffingPersonFieldProps> = ({ detail
     });
     return [...team, ...others].slice(0, SHOWN);
   }, [open, taskId, tasksWithDetails, gathering, taskGroup, membersOf, canAdminister, groupMembers, allPersons, query]);
+  const typing = query.trim() !== "";
+  const guestNames = useMemo(
+    () => (open && onPickGuest && typing ? guestNamesFor(taskId, query) : []),
+    [open, onPickGuest, typing, guestNamesFor, taskId, query]
+  );
 
   const pick = (person: Person, mode: AssignMode) => {
     onPick(person, mode);
@@ -81,15 +89,11 @@ export const StaffingPersonField: React.FC<StaffingPersonFieldProps> = ({ detail
         className="w-full min-h-8 bg-transparent text-sm text-slate-800 placeholder:text-slate-500 focus:outline-none"
       />
       {open && (
-        <ul
-          id={listId}
-          role="listbox"
-          aria-label={`Personer til ${roleTitle}`}
-          className="absolute left-0 top-full mt-2 z-20 w-72 max-w-[80vw] bg-white rounded-xl border border-slate-200 shadow-lg py-1 print:hidden"
-        >
-          {candidates.length === 0 ? (
+        <div className="absolute left-0 top-full mt-2 z-20 w-72 max-w-[80vw] bg-white rounded-xl border border-slate-200 shadow-lg py-1 print:hidden">
+        <ul id={listId} role="listbox" aria-label={`Personer til ${roleTitle}`}>
+          {candidates.length === 0 ? (onPickGuest && typing ? null : (
             <li className="px-3 py-2 text-xs text-slate-500">Ingen personer passer.</li>
-          ) : (
+          )) : (
             candidates.map(({ person, away, otherRole, substitute }) => (
               <li key={person.id} role="option" aria-selected={false} className="flex items-center gap-1 px-1">
                 <button
@@ -120,6 +124,20 @@ export const StaffingPersonField: React.FC<StaffingPersonFieldProps> = ({ detail
             ))
           )}
         </ul>
+        {onPickGuest && typing && (
+          <GuestOffer
+            typed={query}
+            roleTitle={roleTitle}
+            pastNames={guestNames}
+            foundInRegister={candidates.length > 0}
+            onAssign={(name) => {
+              onPickGuest(name);
+              setQuery("");
+              setOpen(false);
+            }}
+          />
+        )}
+        </div>
       )}
     </div>
   );

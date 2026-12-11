@@ -3,6 +3,7 @@ import { X, Search, UserPlus, Send, AlertTriangle, ArrowLeftRight } from "lucide
 import type { Person } from "../../types";
 import { GatheringDetail } from "./gatheringDetail";
 import { assignCandidates, type AssignCandidate } from "../../utils/assignCandidates";
+import { GuestOffer } from "../staffing/GuestOffer";
 import type { AssignMode } from "./StaffingRosterRowCard";
 
 interface AssignPersonDialogProps {
@@ -29,7 +30,7 @@ export const AssignPersonDialog: React.FC<AssignPersonDialogProps> = ({
   showToast,
   onClose,
 }) => {
-  const { gathering, groupMembers, membersOf, allPersons, tasksWithDetails, assignTaskToPerson } = detail;
+  const { gathering, groupMembers, membersOf, allPersons, tasksWithDetails, assignTaskToPerson, assignGuestToTask, guestNamesFor } = detail;
   const [query, setQuery] = useState("");
 
   const activeTask = tasksWithDetails.find((td) => td.task.id === taskId);
@@ -49,6 +50,19 @@ export const AssignPersonDialog: React.FC<AssignPersonDialogProps> = ({
       }),
     [taskGroup, gathering, tasksWithDetails, taskId, membersOf, canAdminister, groupMembers, allPersons, query]
   );
+
+  // An admin may put on a name that is not in the register, as a guest (utils/guests.ts)
+  const offersGuest = canAdminister && query.trim() !== "";
+  const guestNames = useMemo(() => (offersGuest ? guestNamesFor(taskId, query) : []), [offersGuest, guestNamesFor, taskId, query]);
+  const chooseGuest = (name: string) => {
+    const res = assignGuestToTask(taskId, name);
+    if (res.success) {
+      onClose();
+      showToast(`${name} er satt på ${roleTitle} som gjest.`);
+    } else {
+      showToast(res.error || "Kunne ikke lagre.");
+    }
+  };
 
   const choose = (person: Person) => {
     const res = assignTaskToPerson(taskId, person.id, mode);
@@ -148,7 +162,7 @@ export const AssignPersonDialog: React.FC<AssignPersonDialogProps> = ({
 
         <div className="overflow-y-auto -mx-1 px-1 space-y-3 flex-1 min-h-0">
           {team.length === 0 && others.length === 0 ? (
-            <p className="p-6 text-center text-xs text-slate-400">Ingen personer passer søket.</p>
+            offersGuest ? null : <p className="p-6 text-center text-xs text-slate-400">Ingen personer passer søket.</p>
           ) : (
             <>
               {team.length > 0 && (
@@ -168,6 +182,15 @@ export const AssignPersonDialog: React.FC<AssignPersonDialogProps> = ({
                 </section>
               )}
             </>
+          )}
+          {offersGuest && (
+            <GuestOffer
+              typed={query}
+              roleTitle={roleTitle}
+              pastNames={guestNames}
+              foundInRegister={team.length + others.length > 0}
+              onAssign={chooseGuest}
+            />
           )}
         </div>
       </div>

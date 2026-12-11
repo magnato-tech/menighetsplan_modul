@@ -16,7 +16,7 @@ interface GroupActivitiesProps {
 }
 
 export const GroupActivities: React.FC<GroupActivitiesProps> = ({ detail, showToast }) => {
-  const { hasLeaderAccess, members, congregationNames, group, groupGatherings, dayLoads, assignTaskToPerson, undistributedTasks, takeTask, giveTaskBack, canGiveBack, volunteerRoles } = detail;
+  const { hasLeaderAccess, members, congregationNames, group, groupGatherings, dayLoads, assignTaskToPerson, undistributedTasks, takeTask, giveTaskBack, canGiveBack, volunteerRoles, isAdmin, assignGuestToTask, guestNamesFor } = detail;
   const navigate = useNavigate();
   const confirm = useConfirm();
 
@@ -61,6 +61,19 @@ export const GroupActivities: React.FC<GroupActivitiesProps> = ({ detail, showTo
       if (gathering) setKeptIds((prev) => new Set(prev).add(gathering.gathering.id));
       setQuickAssignTaskId(null);
       showToast(response === "confirmed" ? `Oppgaven ble direkte tildelt ${personName}!` : `${personName} er forespurt.`);
+    } else {
+      showToast(res.error || "Kunne ikke tildele oppgaven.");
+    }
+  };
+
+  // An admin may put on a guest: a name not in the register, stored on the task alone (utils/guests.ts)
+  const quickAssignGuest = (taskId: string, name: string) => {
+    const res = assignGuestToTask(taskId, name);
+    if (res.success) {
+      const gathering = upcoming.find((item) => item.tasks.some((task) => task.id === taskId));
+      if (gathering) setKeptIds((prev) => new Set(prev).add(gathering.gathering.id));
+      setQuickAssignTaskId(null);
+      showToast(`${name} er satt på som gjest.`);
     } else {
       showToast(res.error || "Kunne ikke tildele oppgaven.");
     }
@@ -178,6 +191,7 @@ export const GroupActivities: React.FC<GroupActivitiesProps> = ({ detail, showTo
     volunteerRoles,
     confirm,
     showToast,
+    ...(isAdmin ? { guestNamesFor, quickAssignGuest } : {}),
   };
 
   return (

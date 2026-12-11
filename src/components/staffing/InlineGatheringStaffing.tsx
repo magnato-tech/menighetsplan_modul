@@ -5,6 +5,7 @@ import type { Assignment, Gathering, Group, Person, Task, VolunteerRole } from "
 import { allGroupPersonIds, isInGroup, leadsGroup } from "../../utils/groups";
 import { otherLoadsSameDay, type DayLoads } from "../../utils/sameDayLoads";
 import { gatheringMultiTasks, groupByWorshipSection } from "../../utils/worshipPlan";
+import { isGuestAssignment, pastGuestNames } from "../../utils/guests";
 import { PersonQuickSelect, type QuickSelectPerson } from "./PersonQuickSelect";
 
 const NOT_IN_PROGRAMME = Number.MAX_SAFE_INTEGER;
@@ -21,6 +22,8 @@ interface InlineGatheringStaffingProps {
   getPersonById: (personId: string) => Pick<Person, "id" | "name"> | undefined;
   onAssign: (taskId: string, personId: string, response: "confirmed" | "pending") => ActionResult;
   onRemove: (assignmentId: string) => ActionResult;
+  /** Puts a name not in the register on a task as a guest (utils/guests.ts). Offered to an admin only. */
+  onAssignGuest?: (taskId: string, name: string) => ActionResult;
 }
 
 /**
@@ -39,6 +42,7 @@ export const InlineGatheringStaffing: React.FC<InlineGatheringStaffingProps> = (
   getPersonById,
   onAssign,
   onRemove,
+  onAssignGuest,
 }) => {
   const isAdmin = currentUser.globalRole === "admin";
   const rolesById = useMemo(() => new Map(volunteerRoles.map((r) => [r.id, r.name])), [volunteerRoles]);
@@ -127,7 +131,8 @@ export const InlineGatheringStaffing: React.FC<InlineGatheringStaffingProps> = (
                             assignment.personName ||
                             peopleById.get(assignment.personId)?.name ||
                             "Ukjent";
-                          const isSubstitute = Boolean(taskGroup && !isInGroup(taskGroup, assignment.personId));
+                          const isGuest = isGuestAssignment(assignment);
+                          const isSubstitute = !isGuest && Boolean(taskGroup && !isInGroup(taskGroup, assignment.personId));
                           const isPending = assignment.response === "pending";
                           const taskCount = multiTasks.countOf.get(assignment.personId) ?? 1;
                           const allRoles = multiTasks.rolesOf.get(assignment.personId);
@@ -154,6 +159,7 @@ export const InlineGatheringStaffing: React.FC<InlineGatheringStaffingProps> = (
                               {isSubstitute && (
                                 <span className="text-[10px] font-medium opacity-75">Vikar</span>
                               )}
+                              {isGuest && <span className="text-[10px] font-medium opacity-75">Gjest</span>}
                             </span>
                           );
                         })
@@ -183,7 +189,8 @@ export const InlineGatheringStaffing: React.FC<InlineGatheringStaffingProps> = (
                         assignment.personName ||
                         peopleById.get(assignment.personId)?.name ||
                         "Ukjent";
-                      const isSubstitute = Boolean(taskGroup && !isInGroup(taskGroup, assignment.personId));
+                      const isGuest = isGuestAssignment(assignment);
+                      const isSubstitute = !isGuest && Boolean(taskGroup && !isInGroup(taskGroup, assignment.personId));
                       const isPending = assignment.response === "pending";
                       const taskCount = multiTasks.countOf.get(assignment.personId) ?? 1;
                       const allRoles = multiTasks.rolesOf.get(assignment.personId);
@@ -210,6 +217,7 @@ export const InlineGatheringStaffing: React.FC<InlineGatheringStaffingProps> = (
                           {isSubstitute && (
                             <span className="text-[10px] font-medium opacity-80">Vikar</span>
                           )}
+                          {isGuest && <span className="text-[10px] font-medium opacity-80">Gjest</span>}
                           <button
                             type="button"
                             id={`btn-remove-assignment-${assignment.id}`}
@@ -231,6 +239,9 @@ export const InlineGatheringStaffing: React.FC<InlineGatheringStaffingProps> = (
                       sameDayLoadsOf={(personId) => otherLoadsSameDay(dayLoads, personId, gathering.startsAt, task.id)}
                       mode="direct"
                       onAssign={(personId) => onAssign(task.id, personId, "confirmed")}
+                      roleTitle={task.title}
+                      guestNamesFor={isAdmin && onAssignGuest ? (typed) => pastGuestNames(assignments, tasks, task.id, typed) : undefined}
+                      onAssignGuest={isAdmin && onAssignGuest ? (name) => onAssignGuest(task.id, name) : undefined}
                     />
                   </div>
                 </div>
