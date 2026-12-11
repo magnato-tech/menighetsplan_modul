@@ -193,13 +193,13 @@ describe("Siden Moduler", () => {
       "Mine oppgaverÅpner her",
       "Mine grupper",
       "Kalender",
-      "Gudstjenester",
+      "Program",
     ]);
     // The top one cannot go higher, the bottom one cannot go lower
     expect((order.getByRole("button", { name: "Flytt «Mine oppgaver» opp" }) as HTMLButtonElement).disabled).toBe(true);
-    expect((order.getByRole("button", { name: "Flytt «Gudstjenester» ned" }) as HTMLButtonElement).disabled).toBe(true);
+    expect((order.getByRole("button", { name: "Flytt «Program» ned" }) as HTMLButtonElement).disabled).toBe(true);
 
-    fireEvent.click(order.getByRole("button", { name: "Flytt «Gudstjenester» opp" }));
+    fireEvent.click(order.getByRole("button", { name: "Flytt «Program» opp" }));
     expect(cms.setMinSideTabOrder).toHaveBeenCalledWith(["oppgaver", "grupper", "gudstjenester", "kalender"]);
     await waitFor(() => expect(showFeedback).toHaveBeenCalledWith("Menyen er lagret. Min side åpner nå på «Mine oppgaver»."));
   });
@@ -209,7 +209,7 @@ describe("Siden Moduler", () => {
     renderTab();
     const order = within(screen.getByRole("region", { name: "Rekkefølge på menyen" }));
     expect(order.getAllByRole("listitem").map((item) => item.textContent)).toEqual([
-      "GudstjenesterSlått av",
+      "ProgramSlått av",
       "KalenderÅpner her",
       "Mine oppgaver",
       "Mine grupper",

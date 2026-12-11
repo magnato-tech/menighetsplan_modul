@@ -65,6 +65,8 @@ export interface NewGatheringInput {
   hostPersonId?: string;
   visibility?: GatheringVisibility;
   isGudstjeneste?: boolean;
+  /** Under Program on Min side. Left out: yes. */
+  inProgramme?: boolean;
   cancelled?: boolean;
   sendInvitationImmediately?: boolean;
   /** How the event is presented on the website (see utils/gatheringPresentation.ts). */
@@ -171,6 +173,7 @@ export function buildGathering(data: NewGatheringInput): Gathering {
     ...visibilityFields(visibility),
     // Said outright by the form when it asks; otherwise the title decides, as it does for older documents
     isGudstjeneste: data.isGudstjeneste ?? isWorshipService({ title: data.title }),
+    inProgramme: data.inProgramme,
     cancelled: data.cancelled ?? false,
     imageUrl: data.imageUrl,
     imageAlt: data.imageAlt,

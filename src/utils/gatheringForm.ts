@@ -21,6 +21,8 @@ export interface GatheringFormValues {
   /** The group responsible. */
   groupId: string;
   isGudstjeneste: boolean;
+  /** Under Program on Min side, when the event is open to all. */
+  inProgramme: boolean;
   theme: string;
   bibleText: string;
   visibility: GatheringVisibility;
@@ -46,6 +48,7 @@ export function newGatheringForm(start: Partial<GatheringFormValues> = {}): Gath
     location: "",
     groupId: "",
     isGudstjeneste: true,
+    inProgramme: true,
     theme: "",
     bibleText: "",
     visibility: "offentlig",
@@ -74,6 +77,7 @@ export function formOfGathering(gathering: Gathering): GatheringFormValues {
     location: gathering.location ?? "",
     groupId: gathering.groupId,
     isGudstjeneste: isWorshipService(gathering),
+    inProgramme: gathering.inProgramme !== false,
     theme: gathering.theme ?? "",
     bibleText: gathering.bibleText ?? "",
     visibility: visibilityOf(gathering),
@@ -136,6 +140,7 @@ export function newGatheringOf(values: GatheringFormValues): NewGatheringInput {
     bibleText: filled(values.bibleText),
     visibility: values.visibility,
     isGudstjeneste: values.isGudstjeneste,
+    inProgramme: values.inProgramme,
     cancelled: values.cancelled,
     ...presentationOf(values),
   };
@@ -161,6 +166,7 @@ export function gatheringUpdatesOf(values: GatheringFormValues, withGroup: boole
     bibleText: filled(values.bibleText),
     ...visibilityFields(values.visibility),
     isGudstjeneste: values.isGudstjeneste,
+    inProgramme: values.inProgramme,
     cancelled: values.cancelled,
     ...presentationOf(values),
     ...(withGroup ? { groupId: values.groupId } : {}),

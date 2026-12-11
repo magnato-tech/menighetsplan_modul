@@ -1,18 +1,28 @@
 import type { Assignment, Gathering, Task, VolunteerRole } from "../types";
 import { leadsGroup, type GroupRoles } from "./groups";
-import { isOpenCommunityGathering, isWorshipService } from "./gatherings";
+import { isOpenCommunityGathering } from "./gatherings";
 import { countSlots } from "./staffing";
 
-// Who does what at the next worship services, as Min side shows it to everyone in the register.
+// Who does what at the congregation's next events («Program» on Min side), as it is shown to everyone
+// in the register: worship services and the other events meant for the whole congregation.
 // Only those who have accepted are named, the same rule as the run sheet («Kjøreplan»).
 
 const startOf = (g: Pick<Gathering, "startsAt">) => new Date(g.startsAt).getTime();
 const NOT_IN_PROGRAMME = Number.MAX_SAFE_INTEGER;
 
-/** The next worship services ahead, open to all and not cancelled, nearest first, at most `limit`. */
-export function upcomingWorshipServices<T extends Gathering>(gatherings: readonly T[], now: number, limit: number): T[] {
+/** Whether an event is shown under Program: open to all, not a group's own meeting, and not taken out of it. */
+export function isInProgramme(g: Pick<Partial<Gathering>, "type" | "visibility" | "isPublic" | "inProgramme">): boolean {
+  return isOpenCommunityGathering(g) && g.inProgramme !== false;
+}
+
+/**
+ * The programme ahead: every event meant for the whole congregation (open to all, not a group's own
+ * meeting), worship service or not, unless it is taken out of the programme. Not cancelled, nearest
+ * first, at most `limit`.
+ */
+export function upcomingProgramme<T extends Gathering>(gatherings: readonly T[], now: number, limit: number): T[] {
   return gatherings
-    .filter((g) => isWorshipService(g) && isOpenCommunityGathering(g) && !g.cancelled && startOf(g) >= now)
+    .filter((g) => isInProgramme(g) && !g.cancelled && startOf(g) >= now)
     .sort((a, b) => startOf(a) - startOf(b))
     .slice(0, Math.max(0, limit));
 }

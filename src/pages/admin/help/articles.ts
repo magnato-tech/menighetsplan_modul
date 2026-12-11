@@ -47,7 +47,7 @@ const losningen: HelpArticle = {
     "Menigheten har én nettside, på sin egen adresse. Det dere legger inn i admin én gang, vises der det hører hjemme: for alle, for medlemmene og for gruppene. Det er ingen app å laste ned, og ingen egen side å huske.",
   steg: [
     "For alle: nettsiden med sider, nyheter, taler og arrangementene fra kalenderen. Den tilpasser seg telefon, nettbrett og PC.",
-    "For medlemmene: den som trykker **Logg inn** på nettsiden, kommer til **Min side** med sine oppgaver, sine grupper, kalenderen og **Gudstjenester**. Min side er en del av nettsiden, ikke en egen app.",
+    "For medlemmene: den som trykker **Logg inn** på nettsiden, kommer til **Min side** med sine oppgaver, sine grupper, kalenderen og **Program**. Min side er en del av nettsiden, ikke en egen app.",
     "For gruppene: en leder eller nestleder ser mer på Min side, men bare for sine egne grupper: bemanningen under **Mine grupper**, forfall som **Må fylles** og en rød eller gul prikk i kalenderen der gruppa mangler folk.",
     "Admin er ikke en fjerde visning, men stedet der alt legges inn. Et arrangement legges inn én gang i **Kalender**, og vises på nettsiden, på Min side og i bemanningen.",
     "Alt er moduler. Under **Moduler** slår dere av det menigheten ikke bruker, så blir siden enklere, og på igjen når det trengs. Ingenting slettes.",
@@ -721,9 +721,9 @@ const moduler: HelpArticle = {
   hvor: "Moduler",
   intro: "Det som slås av og på etter menighetens behov: delene av Min side, og tilleggene i admin. Slå av det dere ikke bruker, så blir siden enklere.",
   steg: [
-    "Under **Min side** står delene frivillige og ledere ser: Grupper, Gruppechat, Husfellesskap, Tjeneste og bemanning, Semesterplan, Gudstjenesteplan og Kalender. Alle er på til noen slår dem av.",
+    "Under **Min side** står delene frivillige og ledere ser: Grupper, Gruppechat, Husfellesskap, Tjeneste og bemanning, Semesterplan, Program og Kalender. Alle er på til noen slår dem av.",
     "Slå av en del med bryteren. Fanen eller knappen forsvinner fra Min side med en gang.",
-    "Noen deler bygger på en annen: Gruppechat og Husfellesskap krever Grupper, og Gudstjenesteplan krever Tjeneste og bemanning. Bryteren er låst til den andre er på.",
+    "Noen deler bygger på en annen: Gruppechat og Husfellesskap krever Grupper, og Program krever Tjeneste og bemanning. Bryteren er låst til den andre er på.",
     "Tilleggene i admin, Analysebord, Besøk på nettsiden og Gaver under Givertjeneste, slås på med bryteren. Fanen dukker opp i menyen.",
     "Slå av igjen når noe ikke trengs. Ingenting slettes, og alt er der når det slås på igjen.",
     "Under **Menyen i admin** skjuler dere de punktene i menyen dere ikke bruker. Skjulte punkter kan fortsatt åpnes med adressen, og ingenting slettes.",

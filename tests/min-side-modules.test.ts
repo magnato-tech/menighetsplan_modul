@@ -71,7 +71,7 @@ describe("Teksten til modulene", () => {
     expect(requiresText("husfellesskap")).toBe("Krever Grupper");
     expect(requiresText("grupper")).toBeUndefined();
     expect(requiresText("gudstjenesteplan")).toBe("Krever Tjeneste og bemanning");
-    expect(MIN_SIDE_MODULE_TEXT.gudstjenesteplan.name).toBe("Gudstjenesteplan");
+    expect(MIN_SIDE_MODULE_TEXT.gudstjenesteplan.name).toBe("Program");
   });
 
   test("semesterplanfanen i admin hører til modulen Semesterplan, og fanen finnes", () => {

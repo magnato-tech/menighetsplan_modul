@@ -13,7 +13,7 @@ const CARD = "bg-white rounded-2xl border border-slate-200/80 p-3.5 space-y-2.5"
 
 /**
  * The side panel of the run sheet on a large screen: who has said yes to each role, the same rows as
- * Gudstjenester on Min side, and the reader's own roles here. Only names of those who have said yes.
+ * Program on Min side, and the reader's own roles here. Only names of those who have said yes.
  */
 export const RunSheetSidePanel: React.FC<RunSheetSidePanelProps> = ({ detail, personId }) => {
   const { gathering, tasksWithDetails, volunteerRoles } = detail;

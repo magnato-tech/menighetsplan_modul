@@ -85,7 +85,7 @@ export const GroupLeaderGuidePage: React.FC = () => (
       <ul className={`${text} list-disc pl-5 space-y-1`}>
         <li>
           <strong>Du:</strong> Mine oppgaver (semesterplanen, forespørsler, dine oppgaver og «Se ledige oppgaver»), Mine grupper (gruppene du
-          leder, med bemanningen) og Gudstjenester.
+          leder, med bemanningen) og Program.
         </li>
         <li>
           <strong>Medlemmene:</strong> forespørsler fra deg, oppgavene de har sagt ja til, gudstjenestene, og semesterplanen når den er åpen. De

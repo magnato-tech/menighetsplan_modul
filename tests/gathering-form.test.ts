@@ -95,6 +95,8 @@ describe("Et arrangement som finnes, i skjemaet", () => {
       location: "Kirkesalen",
       groupId: "g1",
       isGudstjeneste: true,
+      // Not stored on the event: it is in the programme
+      inProgramme: true,
       theme: "Nåde",
       bibleText: "Ef 2,8",
       visibility: "fremhevet",
@@ -125,6 +127,7 @@ describe("Et arrangement som finnes, i skjemaet", () => {
       visibility: "fremhevet",
       isPublic: true,
       isGudstjeneste: true,
+      inProgramme: true,
       cancelled: false,
       groupId: "g1",
     });

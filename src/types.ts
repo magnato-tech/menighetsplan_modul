@@ -287,6 +287,7 @@ export interface Gathering {
   visibility: GatheringVisibility;
   isPublic?: boolean; // backwards compatibility alias for visibility !== "intern"
   isGudstjeneste?: boolean; // Whether this is a church service
+  inProgramme?: boolean; // Shown under Program on Min side when it is open to all; missing means yes (utils/worshipPlan.ts)
   cancelled?: boolean; // Whether event is cancelled
   programSchedule?: ProgramItem[];
   /** Who last changed the programme from Min side, as meeting leader (see utils/programEditor.ts). */

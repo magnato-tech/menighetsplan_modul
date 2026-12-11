@@ -25,7 +25,7 @@ const horizontalTablist = () =>
 
 describe("Fanene på Min side", () => {
   test("det er fire faner, og adressen kan be om én: uten ønske eller med et ukjent velger siden selv (den første i menyen)", () => {
-    expect(MY_PAGE_TABS.map((tab) => tab.label)).toEqual(["Mine oppgaver", "Mine grupper", "Kalender", "Gudstjenester"]);
+    expect(MY_PAGE_TABS.map((tab) => tab.label)).toEqual(["Mine oppgaver", "Mine grupper", "Kalender", "Program"]);
     expect(toMyPageTab("gudstjenester")).toBe("gudstjenester");
     expect(toMyPageTab(null)).toBeNull();
     expect(toMyPageTab("tull")).toBeNull();
@@ -40,7 +40,7 @@ describe("Fanene på Min side", () => {
     // Two tablists are in the page, one for each breakpoint: the horizontal one is the one under the heading
     const top = horizontalTablist();
     // No number on a tab: the tasks are counted where they are listed
-    expect(within(top).getAllByRole("tab").map((tab) => tab.textContent)).toEqual(["Mine oppgaver", "Mine grupper", "Kalender", "Gudstjenester"]);
+    expect(within(top).getAllByRole("tab").map((tab) => tab.textContent)).toEqual(["Mine oppgaver", "Mine grupper", "Kalender", "Program"]);
     expect(within(top).getByRole("tab", { selected: true }).textContent).toContain("Mine oppgaver");
 
     const bottom = screen.getByRole("navigation", { name: "Min side" });
@@ -65,16 +65,16 @@ describe("Fanene på Min side", () => {
     expect(side.className).toContain("lg:flex");
     // Not sticky: inside the frame (overflow-hidden) a sticky menu is pushed down from the frame's top
     expect(side.className).not.toContain("lg:sticky");
-    expect(within(side).getAllByRole("tab").map((tab) => tab.textContent)).toEqual(["Mine oppgaver", "Mine grupper", "Kalender", "Gudstjenester"]);
+    expect(within(side).getAllByRole("tab").map((tab) => tab.textContent)).toEqual(["Mine oppgaver", "Mine grupper", "Kalender", "Program"]);
     expect(within(side).getByRole("tab", { selected: true }).textContent).toContain("Mine grupper");
-    fireEvent.click(within(side).getByText("Gudstjenester"));
+    fireEvent.click(within(side).getByText("Program"));
     expect(onChange).toHaveBeenCalledWith("gudstjenester");
   });
 
   test("heller ikke menylinjen nederst har noe tall", () => {
     render(<MyPageTabs active="grupper" onChange={() => undefined} />);
     const bottom = screen.getByRole("navigation", { name: "Min side" });
-    expect(within(bottom).getAllByRole("button").map((button) => button.textContent)).toEqual(["Mine oppgaver", "Mine grupper", "Kalender", "Gudstjenester"]);
+    expect(within(bottom).getAllByRole("button").map((button) => button.textContent)).toEqual(["Mine oppgaver", "Mine grupper", "Kalender", "Program"]);
   });
 
   test("oppgavene står rett på siden, med arrangement og tidspunkt, og fører til oppgaven", () => {
