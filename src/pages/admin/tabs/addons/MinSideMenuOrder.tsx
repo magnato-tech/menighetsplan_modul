@@ -12,7 +12,7 @@ interface MinSideMenuOrderProps {
 
 /**
  * The order of Min side's menu. The first part that is shown is where everyone comes in, so moving
- * «Gudstjenester» to the top makes Min side open on the services. A part that is switched off above
+ * «Program» to the top makes Min side open on the programme. A part that is switched off above
  * stays in the list, dimmed, and is skipped on Min side.
  */
 export const MinSideMenuOrder: React.FC<MinSideMenuOrderProps> = ({ showFeedback }) => {

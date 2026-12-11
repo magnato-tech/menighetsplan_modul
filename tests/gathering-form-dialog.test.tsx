@@ -143,6 +143,18 @@ describe("Det store skjemaet for et nytt arrangement", () => {
     expect(screen.queryByLabelText("Arrangementet er avlyst")).toBeNull();
   });
 
+  test("«Vis i Program» står på, kan tas av, og er borte når arrangementet er kun internt", () => {
+    show({ title: "Årsmøte", date: "2027-01-19" });
+    const box = screen.getByLabelText(/^Vis i Program på Min side/) as HTMLInputElement;
+    expect(box.checked).toBe(true);
+    fireEvent.click(box);
+    save();
+    expect(onSave.mock.calls[0][0]).toMatchObject({ inProgramme: false });
+
+    fireEvent.click(screen.getByRole("radio", { name: /Kun intern/ }));
+    expect(screen.queryByLabelText(/^Vis i Program på Min side/)).toBeNull();
+  });
+
   test("uten planleggeren velges ingen gruppe", () => {
     show({}, { showGroup: false });
     expect(screen.queryByLabelText("Ansvarlig gruppe")).toBeNull();

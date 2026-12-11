@@ -24,7 +24,7 @@ interface InlineGatheringStaffingProps {
 }
 
 /**
- * Clean Program / Teknikk / Praktisk / Annet staffing view inside Gudstjenester.
+ * Clean Program / Teknikk / Praktisk / Annet staffing view inside Program on Min side.
  * Names sit tightly next to role labels with 2× / 3× multi-task indicators.
  */
 export const InlineGatheringStaffing: React.FC<InlineGatheringStaffingProps> = ({

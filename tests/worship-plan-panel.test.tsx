@@ -5,7 +5,7 @@ import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import * as printDoc from "../src/utils/worshipPrintDocument";
 import { WORSHIP_VIEW_STORAGE_KEY, WorshipPlanPanel } from "../src/pages/myPage/WorshipPlanPanel";
 
-// The Gudstjenester tab on Min side. Today is fixed to 10 January 2027; the nearest service opens.
+// The Program tab on Min side. Today is fixed to 10 January 2027; the nearest service opens.
 
 const ctx = vi.hoisted(() => ({
   gatherings: [] as unknown[],
@@ -90,7 +90,7 @@ beforeEach(() => {
     vi.restoreAllMocks();
   });
 
-describe("Gudstjenester på Min side", () => {
+describe("Program på Min side", () => {
   test("alle gudstjenester starter sammenslått for å gi oversikt", () => {
     renderPanel();
     expect(folds().map((button) => button.getAttribute("aria-expanded"))).toEqual(["false", "false"]);

@@ -18,7 +18,7 @@ export const MY_PAGE_TABS: MyPageTabDef[] = [
   { id: "oppgaver", label: "Mine oppgaver", icon: ListTodo },
   { id: "grupper", label: "Mine grupper", icon: Users, module: "grupper" },
   { id: "kalender", label: "Kalender", icon: Calendar, module: "kalender" },
-  { id: "gudstjenester", label: "Gudstjenester", icon: Church, module: "gudstjenesteplan" },
+  { id: "gudstjenester", label: "Program", icon: Church, module: "gudstjenesteplan" },
 ];
 
 /**

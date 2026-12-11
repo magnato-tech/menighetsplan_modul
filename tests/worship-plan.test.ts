@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { assert } from "./assert";
-import { upcomingWorshipServices, worshipPlanRows, worshipServiceActions } from "../src/utils/worshipPlan";
+import { upcomingProgramme, worshipPlanRows, worshipServiceActions } from "../src/utils/worshipPlan";
 import type { Assignment, Gathering, Group, Task, VolunteerRole } from "../src/types";
 
 const NOW = new Date("2026-11-08T12:00:00Z").getTime();
@@ -14,24 +14,33 @@ const gathering = (id: string, startsAt: string, extra: Partial<Gathering> = {})
   ...extra,
 });
 
-describe("Gudstjenestene framover", () => {
+describe("Programmet framover", () => {
   const list = [
     gathering("sent", "2026-11-22T11:00:00Z"),
     gathering("neste", "2026-11-15T11:00:00Z"),
     gathering("avlyst", "2026-11-12T11:00:00Z", { cancelled: true }),
     gathering("fortid", "2026-11-01T11:00:00Z"),
     gathering("intern", "2026-11-13T11:00:00Z", { visibility: "intern" }),
-    gathering("ikke-gudstjeneste", "2026-11-14T11:00:00Z", { title: "Lagmøte", isGudstjeneste: false }),
+    gathering("advent", "2026-11-14T17:00:00Z", { title: "Adventssamling", isGudstjeneste: false }),
     gathering("gruppe", "2026-11-16T11:00:00Z", { type: "gruppesamling" }),
     gathering("tredje", "2026-11-29T11:00:00Z"),
   ];
   const ids = (items: Gathering[]) => items.map((g) => g.id);
 
-  assert(JSON.stringify(ids(upcomingWorshipServices(list, NOW, 6))) === JSON.stringify(["neste", "sent", "tredje"]), "Bare åpne, ikke avlyste gudstjenester framover, nærmest først");
-  assert(JSON.stringify(ids(upcomingWorshipServices(list, NOW, 2))) === JSON.stringify(["neste", "sent"]), "Grensen gir de nærmeste");
-  assert(upcomingWorshipServices(list, NOW, 0).length === 0, "Grense null gir ingen");
-  assert(upcomingWorshipServices([gathering("i-gar", "2026-11-08T08:00:00Z")], NOW, 6).length === 0, "En gudstjeneste som er startet, er ikke framover");
-  assert(upcomingWorshipServices([gathering("eldre-merke", "2026-11-20T11:00:00Z", { isGudstjeneste: undefined, title: "Gudstjeneste i kirken" })], NOW, 6).length === 1, "Eldre arrangement finnes på tittelen");
+  assert(
+    JSON.stringify(ids(upcomingProgramme(list, NOW, 8))) === JSON.stringify(["advent", "neste", "sent", "tredje"]),
+    "Alle åpne arrangementer for menigheten framover, også det som ikke er gudstjeneste, nærmest først"
+  );
+  assert(JSON.stringify(ids(upcomingProgramme(list, NOW, 2))) === JSON.stringify(["advent", "neste"]), "Grensen gir de nærmeste");
+  assert(upcomingProgramme(list, NOW, 0).length === 0, "Grense null gir ingen");
+  assert(upcomingProgramme([gathering("i-gar", "2026-11-08T08:00:00Z")], NOW, 6).length === 0, "Et arrangement som er startet, er ikke framover");
+  assert(!ids(upcomingProgramme(list, NOW, 8)).includes("intern"), "Et internt arrangement er ikke med");
+  assert(!ids(upcomingProgramme(list, NOW, 8)).includes("gruppe"), "En gruppes eget møte er ikke med");
+  assert(
+    upcomingProgramme([gathering("ute", "2026-11-20T11:00:00Z", { title: "Årsmøte", isGudstjeneste: false, inProgramme: false })], NOW, 8).length === 0,
+    "Et arrangement som er tatt ut av programmet, er ikke med"
+  );
+  assert(upcomingProgramme([gathering("eldre", "2026-11-20T11:00:00Z", { inProgramme: undefined })], NOW, 8).length === 1, "Uten merket er et arrangement med");
 });
 
 describe("Hvem som gjør hva på en gudstjeneste", () => {

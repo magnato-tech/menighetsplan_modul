@@ -5,7 +5,8 @@ import { DEMO } from "../demo";
 import type { Gathering, Group, Person, Task } from "../types";
 import { demoDoors } from "../utils/demoDoor";
 import { leadsGroup } from "../utils/groups";
-import { upcomingWorshipServices } from "../utils/worshipPlan";
+import { upcomingProgramme } from "../utils/worshipPlan";
+import { isWorshipService } from "../utils/gatherings";
 
 export const DEMO_SESSION_KEY = "mp_demo_gruppeleder";
 const STEP_STORAGE_KEY = "mp_demo_step";
@@ -31,21 +32,21 @@ const SECTIONS: readonly DemoSection[] = [
   {
     step: 2,
     shortTitle: "Oversikt",
-    title: "Gudstjenester – Oversikt",
-    sentence: "Alle gudstjenester starter sammenslått i én rolig oversikt før du åpner den du vil se.",
-    callout: "Kommende gudstjenester",
+    title: "Program – Oversikt",
+    sentence: "Gudstjenestene og de andre arrangementene for menigheten starter sammenslått i én rolig oversikt før du åpner det du vil se.",
+    callout: "Programmet framover",
   },
   {
     step: 3,
     shortTitle: "Kjøreplan",
-    title: "Gudstjenester – Kjøreplan",
-    sentence: "Gudstjenesten åpner rett på kjøreplanen i samme vindu – og du kan skrive ut eller lagre PDF derfra.",
+    title: "Program – Kjøreplan",
+    sentence: "Arrangementet åpner rett på kjøreplanen i samme vindu – og du kan skrive ut eller lagre PDF derfra.",
     callout: "Kjøreplan rett i vinduet",
   },
   {
     step: 4,
     shortTitle: "Bemanning",
-    title: "Gudstjenester – Bemanning & vikar",
+    title: "Program – Bemanning & vikar",
     sentence: "Under Bemanning ser du hele oppsettet. Dine egne grupper redigeres direkte med hurtigsøk (også vikar utenfor gruppen).",
     callout: "Rediger dine grupper direkte",
   },
@@ -164,7 +165,7 @@ function pickDemoWorshipService(
   tasks: readonly Task[],
   ledGroupIds: ReadonlySet<string>
 ): Gathering | undefined {
-  const worshipList = upcomingWorshipServices(gatherings, Date.now(), 6);
+  const worshipList = upcomingProgramme(gatherings, Date.now(), Number.MAX_SAFE_INTEGER).filter(isWorshipService).slice(0, 6);
   const hasProgram = (g: Gathering) => (g.programSchedule?.length ?? 0) > 0;
   const hasLedTask = (g: Gathering) =>
     tasks.some((t) => t.gatheringId === g.id && t.status !== "cancelled" && t.groupId && ledGroupIds.has(t.groupId));
@@ -356,10 +357,10 @@ export const GroupLeaderDemoPlayer: React.FC = () => {
         if (pathRef.current !== "/minside") navigateRef.current("/minside");
         await pollForVisible(() => {
           const tabs = Array.from(document.querySelectorAll<HTMLButtonElement>('button[role="tab"]'));
-          return tabs.find((el) => isVisibleEl(el) && el.textContent?.includes("Gudstjenester")) ?? null;
+          return tabs.find((el) => isVisibleEl(el) && el.textContent?.includes("Program")) ?? null;
         });
         if (isStale()) return;
-        clickTabByText("Gudstjenester");
+        clickTabByText("Program");
 
         const listEl = await pollForVisible("#worship-plan-list");
         if (isStale()) return;
@@ -871,7 +872,7 @@ export const GroupLeaderDemoPlayer: React.FC = () => {
             OMVISNING FULLFØRT
           </span>
           <p style={{ margin: "0 0 16px 0", fontSize: "15px", lineHeight: 1.55, fontWeight: 600, color: "#ffffff" }}>
-            Du har nå vært gjennom hele arbeidsflyten for gruppeledere: Mine oppgaver, Gudstjenester (Kjøreplan, Bemanning og PDF), Mine grupper (Deltakere, Semesteroversikt, Nedtrekksliste og Foreslå deltaker) og Personoversikt.
+            Du har nå vært gjennom hele arbeidsflyten for gruppeledere: Mine oppgaver, Program (Kjøreplan, Bemanning og PDF), Mine grupper (Deltakere, Semesteroversikt, Nedtrekksliste og Foreslå deltaker) og Personoversikt.
           </p>
           <div style={{ display: "flex", flexWrap: "wrap", gap: "8px" }}>
             <button type="button" id="btn-demo-restart" style={primaryBtnStyle} onClick={() => goToStep(1)}>

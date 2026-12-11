@@ -394,6 +394,20 @@ export const GatheringFormDialog: React.FC<GatheringFormDialogProps> = ({
                   </label>
                 ))}
               </div>
+              {values.visibility !== "intern" && (
+                <label className="flex items-start gap-2.5 text-sm text-slate-800 cursor-pointer pt-1">
+                  <input
+                    type="checkbox"
+                    checked={values.inProgramme}
+                    onChange={(e) => set({ inProgramme: e.target.checked })}
+                    className="w-4 h-4 mt-0.5 rounded border-slate-300"
+                  />
+                  <span>
+                    Vis i Program på Min side
+                    <span className="block text-[11px] text-slate-500">Programmet viser hvem som gjør hva på arrangementene for hele menigheten.</span>
+                  </span>
+                </label>
+              )}
               {!isNew && (
                 <label className="flex items-center gap-2.5 text-sm text-slate-800 cursor-pointer pt-1">
                   <input type="checkbox" checked={values.cancelled} onChange={(e) => set({ cancelled: e.target.checked })} className="w-4 h-4 rounded border-slate-300" />

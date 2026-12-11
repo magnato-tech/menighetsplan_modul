@@ -11,7 +11,7 @@ import { calculateTaskStaffingStatus, describeAssignments } from "../../utils/st
 import {
   gatheringMultiTasks,
   groupByWorshipSection,
-  upcomingWorshipServices,
+  upcomingProgramme,
   worshipLeaderNeedsAttention,
   worshipPlanRows,
   worshipServiceActions,
@@ -25,11 +25,12 @@ import { StaffingDotMark } from "../../components/gathering/StaffingDotMark";
 import type { InstructionTarget } from "../../components/gathering/gatheringDetail";
 import { InlineGatheringStaffing } from "../../components/staffing/InlineGatheringStaffing";
 
-// The next worship services, inline in the same card:
+// «Program»: the congregation's next events, worship services and the others meant for everyone,
+// inline in the same card:
 // - Plain members see the read-only role overview (with inline Kjøreplan toggle when allowed).
 // - Group leaders and admins see Kjøreplan by default and can switch inline to Bemanning.
 
-const SERVICES_SHOWN = 6;
+const SERVICES_SHOWN = 8;
 
 const RoleTable: React.FC<{
   rows: readonly WorshipPlanRow[];
@@ -143,7 +144,7 @@ export const WorshipPlanPanel: React.FC = () => {
   const [instructionFor, setInstructionFor] = useState<InstructionTarget | null>(null);
 
   const services = useMemo(
-    () => upcomingWorshipServices(gatherings, Date.now(), SERVICES_SHOWN),
+    () => upcomingProgramme(gatherings, Date.now(), SERVICES_SHOWN),
     [gatherings]
   );
 
@@ -169,7 +170,7 @@ export const WorshipPlanPanel: React.FC = () => {
   if (services.length === 0) {
     return (
       <div className="p-6 text-center text-xs text-slate-500 bg-white rounded-2xl border border-slate-200/80">
-        Ingen gudstjenester framover
+        Ingen arrangementer framover
       </div>
     );
   }

@@ -34,9 +34,9 @@ export const MIN_SIDE_MODULE_TEXT: Record<MinSideModuleId, MinSideModuleText> = 
     whenOff: "Av: fanen Mine oppgaver viser bare innkallinger. Bemanningen i admin er som før.",
   },
   gudstjenesteplan: {
-    name: "Gudstjenesteplan",
-    summary: "Hvem som gjør hva på de neste gudstjenestene, med dine egne oppgaver uthevet.",
-    whenOff: "Av: fanen Gudstjenester vises ikke på Min side.",
+    name: "Program",
+    summary: "Hvem som gjør hva på gudstjenestene og de andre arrangementene for hele menigheten framover, med dine egne oppgaver uthevet.",
+    whenOff: "Av: fanen Program vises ikke på Min side.",
   },
   semesterplan: {
     name: "Semesterplan",

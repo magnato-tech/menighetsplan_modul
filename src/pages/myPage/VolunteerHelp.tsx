@@ -67,7 +67,7 @@ export const VolunteerHelp: React.FC = () => {
                   Vil du ha et ikon på telefonen, velg «Legg til på startskjermen» i nettleseren.
                 </li>
                 <li>
-                  Gruppene dine står under Mine grupper. Der ser du hvem som er med, og beskjedene. Under Gudstjenester ser du hvem som gjør hva de neste søndagene.
+                  Gruppene dine står under Mine grupper. Der ser du hvem som er med, og beskjedene. Under Program ser du hvem som gjør hva på gudstjenestene og de andre arrangementene framover.
                   Leder du en gruppe, står den øverst med bemanningen, forfall står som Må fylles på Mine oppgaver, og Kalender viser med en rød eller gul prikk der gruppen mangler folk.
                 </li>
                 <li>Er du spurt om en oppgave, står forespørselen øverst på Mine oppgaver. Svar Ja, jeg kan eller Kan ikke. Har du flere, kommer den neste når du har svart.</li>
