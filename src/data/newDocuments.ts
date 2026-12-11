@@ -234,6 +234,20 @@ export function buildAssignment(
   };
 }
 
+/** A guest on a task (utils/guests.ts): the name alone, confirmed, under a made-up person id. */
+export function buildGuestAssignment(
+  taskId: string,
+  name: string,
+  place: { gatheringId: string; gatheringGroupId: string; taskGroupId?: string; gatheringPublic: boolean }
+): Assignment {
+  const now = new Date().toISOString();
+  return {
+    ...buildAssignment(taskId, newId("gjest"), "confirmed", { ...place, personName: name }),
+    guest: true,
+    respondedAt: now,
+  };
+}
+
 /**
  * A person's answer to a gathering. The id is made from the two, so each person
  * has one answer per gathering and a new answer replaces the old one.

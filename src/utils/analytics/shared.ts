@@ -67,7 +67,8 @@ export function servingsOn(gatherings: Gathering[], data: Pick<ChurchData, "task
   );
   return data.assignments.flatMap((a) => {
     const task = taskById.get(a.taskId);
-    if (a.response !== "confirmed" || !task) return [];
+    // A guest is not someone of the congregation serving (utils/guests.ts)
+    if (a.response !== "confirmed" || !task || a.guest === true) return [];
     return [{ personId: a.personId, task, gathering: gatheringById.get(task.gatheringId)! }];
   });
 }

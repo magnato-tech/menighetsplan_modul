@@ -1,6 +1,7 @@
 import type { Assignment, Gathering, Person, Task } from "../../types";
 import { allGroupPersonIds } from "../groups";
 import { countSlots, isAcuteForfall } from "../staffing";
+import { isGuestAssignment } from "../guests";
 import { highLoadThreshold, UPCOMING_DAYS } from "./periods";
 import type { AnalyticsPeriod } from "./periods";
 import { DAY_MS, heldIn, share, timeOf } from "./shared";
@@ -70,7 +71,8 @@ function staffingOf(gatherings: Gathering[], tasks: Task[], assignmentsByTask: M
     const slots = countSlots(task, taskAssignments);
     slotsNeeded += slots.needed;
     slotsFilled += Math.min(slots.confirmed, slots.needed);
-    for (const a of taskAssignments) if (a.response === "confirmed") volunteers.add(a.personId);
+    // A guest fills the slot, but is not a volunteer of the congregation
+    for (const a of taskAssignments) if (a.response === "confirmed" && !isGuestAssignment(a)) volunteers.add(a.personId);
   }
   return { slotsNeeded, slotsFilled, fillRate: share(slotsFilled, slotsNeeded), volunteers };
 }
@@ -112,6 +114,7 @@ export function summarizeVolunteers(
   const responseHours: number[] = [];
   const servedGatherings = new Map<string, Set<string>>();
   for (const a of periodAssignments) {
+    if (isGuestAssignment(a)) continue;
     const gathering = gatheringById.get(taskById.get(a.taskId)?.gatheringId ?? "");
     if (a.response === "withdrawn") {
       withdrawals++;

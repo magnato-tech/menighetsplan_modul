@@ -134,6 +134,7 @@ export const WorshipPlanPanel: React.FC = () => {
     currentUser,
     watchGatheringAssignments,
     assignTaskToPerson,
+    assignGuestToTask,
     removeAssignment,
   } = useFirebase();
   const cms = useOptionalCms();
@@ -403,6 +404,7 @@ export const WorshipPlanPanel: React.FC = () => {
                       onRemove={(assignmentId) =>
                         removeAssignment ? removeAssignment(assignmentId) : { success: false }
                       }
+                      onAssignGuest={assignGuestToTask}
                     />
                   )}
 

@@ -218,6 +218,17 @@ export const StaffingView: React.FC<StaffingViewProps> = ({
     }
   };
 
+  const handlePickGuest = (taskId: string, name: string) => {
+    const res = detail.assignGuestToTask(taskId, name);
+    const roleTitle = rows.find((row) => row.task.id === taskId)?.roleTitle ?? "oppgaven";
+    if (res.success) {
+      hold(taskId);
+      showToast(`${name} er satt på ${roleTitle} som gjest.`);
+    } else {
+      showToast(res.error || "Kunne ikke lagre.");
+    }
+  };
+
   if (rows.length === 0) {
     return (
       <div className="p-8 text-center bg-white rounded-2xl border border-slate-200/80 space-y-2">
@@ -390,6 +401,7 @@ export const StaffingView: React.FC<StaffingViewProps> = ({
           highlightTaskId={highlightTaskId}
           onPick={handlePick}
           onRemove={handleRemove}
+          onPickGuest={handlePickGuest}
         />
       ) : (
       <div ref={columnsRef} className="flex items-start gap-4">

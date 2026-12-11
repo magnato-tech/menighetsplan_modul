@@ -123,6 +123,7 @@ export const ProgramRowCard: React.FC<ProgramRowCardProps> = ({
                 )}
                 {nameOf(p)}
                 {p.response === "pending" && <span className="text-[10px] opacity-80">Forespurt</span>}
+                {p.assignment.guest === true && <span className="text-[10px] opacity-80">Gjest</span>}
               </span>
             ))}
             {staffing === "full" && people.length === 0 && (

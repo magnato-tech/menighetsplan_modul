@@ -1,4 +1,5 @@
 import React, { useLayoutEffect, useRef, useState } from "react";
+import { isGuestAssignment } from "../../utils/guests";
 import { createPortal } from "react-dom";
 import { AlertTriangle, Check, ChevronDown, Clock, Phone, Trash2, X } from "lucide-react";
 import type { Assignment, Person } from "../../types";
@@ -71,6 +72,8 @@ export const PersonAssignmentMenu: React.FC<PersonAssignmentMenuProps> = ({
   const buttonRef = useRef<HTMLButtonElement>(null);
   const [menuStyle, setMenuStyle] = useState<React.CSSProperties | null>(null);
   const name = person?.name || assignment.personName || "Ukjent person";
+  // A guest has no Min side to answer on, so only «Slett» is offered (utils/guests.ts)
+  const isGuest = isGuestAssignment(assignment);
   const phone = person?.phone?.trim();
 
   useLayoutEffect(() => {
@@ -121,6 +124,7 @@ export const PersonAssignmentMenu: React.FC<PersonAssignmentMenuProps> = ({
             } ${response === "declined" ? "line-through" : ""}`}
           >
             {name}
+            {isGuest && <span className="ml-1.5 text-[10px] font-semibold text-slate-500">Gjest</span>}
           </span>
           {response === "confirmed" && (
             <span className="shrink-0 inline-flex">
@@ -162,6 +166,7 @@ export const PersonAssignmentMenu: React.FC<PersonAssignmentMenuProps> = ({
         >
           <ResponseIcon response={response} />
           <span>{name}</span>
+          {isGuest && <span className="text-[10px] font-bold opacity-80">Gjest</span>}
           {response !== "confirmed" && <span className="text-[10px] font-bold opacity-80">{RESPONSE_LABELS[response]}</span>}
           {canIntervene && <ChevronDown className="w-3 h-3 opacity-50 print:hidden" aria-hidden />}
         </button>
@@ -191,7 +196,7 @@ export const PersonAssignmentMenu: React.FC<PersonAssignmentMenuProps> = ({
               ) : (
                 <div className="px-2 py-2 font-bold text-slate-900 border-b border-slate-100 truncate">{name}</div>
               )}
-              {OPTIONS.map((option) => (
+              {!isGuest && OPTIONS.map((option) => (
                 <button
                   key={option.response}
                   type="button"

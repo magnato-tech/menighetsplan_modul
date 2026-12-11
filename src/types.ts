@@ -396,6 +396,8 @@ export interface Assignment {
   gatheringPublic?: boolean;
   /** The group whose directory the name was taken from, when a leader assigns someone else. */
   nameGroupId?: string;
+  /** A guest: a name typed in, not a person in the register. `personId` is then made up (utils/guests.ts). */
+  guest?: boolean;
 }
 
 /** Named volunteer slot on a gathering, e.g. Lyd or Kjøkken, with its own instruction. */

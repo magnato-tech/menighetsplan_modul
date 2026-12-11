@@ -27,6 +27,7 @@ import {
   buildGathering,
   buildTask,
   buildAssignment,
+  buildGuestAssignment,
   buildAttendance,
   buildHeadcount,
   buildGroupMessage,
@@ -61,6 +62,7 @@ import { useRegisterMirror } from "../hooks/useRegisterMirror";
 import { useLeadersAsMembers } from "../hooks/useLeadersAsMembers";
 import { DEMO } from "../demo";
 import type { HeadcountInput } from "../utils/headcount";
+import { guestNameOf, isGuestAssignment, pastGuestNames } from "../utils/guests";
 import { absenceFields, AssignmentChange, applyAssignmentChange, currentAssignments, holdsSlot, isAcuteForfall, taskStatusFor } from "../utils/staffing";
 
 /**
@@ -135,6 +137,10 @@ export interface FirebaseDataContextType {
   // Who is on a task. Each of these also stores the task status that follows from the change.
   /** "confirmed" when the person has already said yes, "pending" to ask them. */
   assignTaskToPerson: (taskId: string, personId: string, response: "confirmed" | "pending") => ActionResult;
+  /** Puts a guest on a task: a name not in the register, stored on the task alone. Admin only. */
+  assignGuestToTask: (taskId: string, name: string) => ActionResult;
+  /** Guests who have stood on the same role before, whose name begins with what is typed. */
+  guestNamesFor: (taskId: string, typed: string) => string[];
   /** The person pulls out of the task: a forfall if they had said yes, a no if they had only been asked. */
   reportAbsence: (taskId: string, personId: string) => ActionResult;
   updateAssignmentStatus: (assignmentId: string, response: Assignment["response"]) => ActionResult;
@@ -895,6 +901,28 @@ export const FirebaseDataProvider: React.FC<FirebaseDataProviderProps> = ({ chil
           : undefined;
         return changeAssignments(taskId, { add: buildAssignment(taskId, personId, response, place) }, "lagre tildelingen");
       },
+
+      assignGuestToTask: (taskId: string, typed: string) => {
+        if (currentUser.globalRole !== "admin") return { success: false, error: "Bare administrator kan sette på en gjest." };
+        const name = guestNameOf(typed);
+        if (!name) return { success: false, error: "Skriv navnet på gjesten." };
+        const task = tasks.find((item) => item.id === taskId);
+        const gathering = gatherings.find((item) => item.id === task?.gatheringId);
+        if (!task || !gathering) return { success: false, error: "Oppgaven finnes ikke lenger." };
+        const already = assignments.some(
+          (a) => a.taskId === taskId && isGuestAssignment(a) && holdsSlot(a) && a.personName?.toLocaleLowerCase("nb") === name.toLocaleLowerCase("nb")
+        );
+        if (already) return { success: false, error: `${name} står alt på oppgaven.` };
+        const place = {
+          gatheringId: gathering.id,
+          gatheringGroupId: gathering.groupId,
+          ...(task.groupId ? { taskGroupId: task.groupId } : {}),
+          gatheringPublic: gathering.isPublic === true,
+        };
+        return changeAssignments(taskId, { add: buildGuestAssignment(taskId, name, place) }, "lagre gjesten");
+      },
+
+      guestNamesFor: (taskId: string, typed: string) => pastGuestNames(assignments, tasks, taskId, typed),
 
       updateAssignmentStatus: (assignmentId: string, response: Assignment["response"]) => {
         const assignment = assignments.find((a) => a.id === assignmentId);

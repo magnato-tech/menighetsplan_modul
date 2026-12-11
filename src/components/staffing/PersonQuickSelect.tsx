@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { AlertTriangle, Check, Send } from "lucide-react";
+import { GuestOffer } from "./GuestOffer";
 
 export interface QuickSelectPerson {
   id: string;
@@ -30,6 +31,12 @@ interface PersonQuickSelectProps {
   placeholder?: string;
   inputId?: string;
   onClose?: () => void;
+  /** The role's name, for the question before a guest is put on. */
+  roleTitle?: string;
+  /** Given for an admin: earlier guests on the role whose name begins with what is typed. */
+  guestNamesFor?: (typed: string) => string[];
+  /** Given for an admin: puts a name not in the register on the task as a guest (utils/guests.ts). */
+  onAssignGuest?: (name: string) => void;
 }
 
 function uniquePeople(people: readonly QuickSelectPerson[]): QuickSelectPerson[] {
@@ -60,6 +67,9 @@ export const PersonQuickSelect: React.FC<PersonQuickSelectProps> = ({
   placeholder = "Legg til person ...",
   inputId,
   onClose,
+  roleTitle = "oppgaven",
+  guestNamesFor,
+  onAssignGuest,
 }) => {
   const [query, setQuery] = useState("");
   const [open, setOpen] = useState(defaultOpen);
@@ -118,6 +128,23 @@ export const PersonQuickSelect: React.FC<PersonQuickSelectProps> = ({
     return [...inGroup, ...outside];
   }, [query, uniqueGroupMembers, uniqueAllPeople, excludedPersonIds, sameDayLoadsOf]);
 
+  const typing = query.trim() !== "";
+  const offersGuest = Boolean(onAssignGuest) && typing;
+  const guestNames = useMemo(() => (offersGuest && guestNamesFor ? guestNamesFor(query) : []), [offersGuest, guestNamesFor, query]);
+  const guestOffer = offersGuest && onAssignGuest && (
+    <GuestOffer
+      typed={query}
+      roleTitle={roleTitle}
+      pastNames={guestNames}
+      foundInRegister={candidates.length > 0}
+      onAssign={(name) => {
+        onAssignGuest(name);
+        setQuery("");
+        setOpen(false);
+      }}
+    />
+  );
+
   const handleSelectDirect = (candidate: Candidate) => {
     onAssign(candidate.person.id, candidate.person.name, "confirmed");
     setQuery("");
@@ -154,9 +181,11 @@ export const PersonQuickSelect: React.FC<PersonQuickSelectProps> = ({
             className="w-full px-2.5 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-lg text-slate-800 placeholder:text-slate-400 focus:bg-white focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
           />
           {candidates.length === 0 ? (
+            offersGuest ? null : (
             <p className="py-1.5 px-1 text-[11px] text-slate-500">
               {query.trim() ? "Ingen registrert person funnet" : "Ingen deltakere i gruppen."}
             </p>
+            )
           ) : (
             <div className="max-h-60 overflow-y-auto divide-y divide-slate-100">
               {candidates.map(({ person, loads, isSubstitute }) => {
@@ -208,6 +237,7 @@ export const PersonQuickSelect: React.FC<PersonQuickSelectProps> = ({
               })}
             </div>
           )}
+          {guestOffer}
         </div>
       </div>
     );
@@ -264,7 +294,7 @@ export const PersonQuickSelect: React.FC<PersonQuickSelectProps> = ({
           className="absolute left-0 right-0 top-full mt-2 bg-white border border-slate-200 rounded-xl shadow-lg max-h-60 overflow-y-auto z-30 min-w-[16rem]"
         >
           {candidates.length === 0 ? (
-            <div className="px-3 py-2 text-xs text-slate-500">Ingen registrert person funnet</div>
+            offersGuest ? null : <div className="px-3 py-2 text-xs text-slate-500">Ingen registrert person funnet</div>
           ) : (
             candidates.map((candidate, index) => {
               const { person, loads, isSubstitute } = candidate;
@@ -303,6 +333,7 @@ export const PersonQuickSelect: React.FC<PersonQuickSelectProps> = ({
               );
             })
           )}
+          {guestOffer}
         </div>
       )}
     </div>

@@ -3,6 +3,7 @@ import { X } from "lucide-react";
 import type { Person } from "../../types";
 import { ROSTER_STATE_LABELS, type RosterRow, type RosterTeamCard } from "../../utils/staffingRoster";
 import { holdsSlot, type AssignedPerson } from "../../utils/staffing";
+import { isGuestAssignment } from "../../utils/guests";
 import type { GatheringDetail } from "./gatheringDetail";
 import type { AssignMode } from "./StaffingRosterRowCard";
 import { StaffingPersonField } from "./StaffingPersonField";
@@ -15,6 +16,8 @@ interface StaffingTableProps {
   highlightTaskId?: string | null;
   onPick: (taskId: string, person: Person, mode: AssignMode) => void;
   onRemove: (assignmentId: string, personName?: string) => void;
+  /** Puts a guest on a role (an admin only). */
+  onPickGuest: (taskId: string, name: string) => void;
 }
 
 const nameOf = (p: AssignedPerson) => p.person?.name || p.assignment.personName || "Ukjent person";
@@ -34,7 +37,7 @@ function lackOf(row: RosterRow): { text: string; tone: string } | null {
  * «Bemanning» as a table: under each team a line per role, with the people on it as names that can
  * be taken off, and a field to put someone on. A name that has not answered yet is marked as waiting.
  */
-export const StaffingTable: React.FC<StaffingTableProps> = ({ detail, teams, canAdminister, highlightTaskId = null, onPick, onRemove }) => (
+export const StaffingTable: React.FC<StaffingTableProps> = ({ detail, teams, canAdminister, highlightTaskId = null, onPick, onRemove, onPickGuest }) => (
   <div className="bg-white rounded-xl border border-slate-200 px-4 py-2">
     <table className="w-full text-sm">
       {teams.map(({ team, shown }) => (
@@ -78,6 +81,7 @@ export const StaffingTable: React.FC<StaffingTableProps> = ({ detail, teams, can
                           }`}
                         >
                           {name}
+                          {isGuestAssignment(p.assignment) && <span className="text-[10px] font-semibold opacity-75">gjest</span>}
                           {waiting && <span className="sr-only"> (venter på svar)</span>}
                           {canChange && (
                             <button
@@ -99,6 +103,7 @@ export const StaffingTable: React.FC<StaffingTableProps> = ({ detail, teams, can
                         roleTitle={row.roleTitle}
                         canAdminister={canAdminister}
                         onPick={(person, mode) => onPick(row.task.id, person, mode)}
+                        onPickGuest={canAdminister ? (name) => onPickGuest(row.task.id, name) : undefined}
                       />
                     ) : (
                       holders.length === 0 && <span className="px-1 text-sm text-slate-500">Ingen ennå</span>

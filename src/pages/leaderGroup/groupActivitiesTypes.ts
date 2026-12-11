@@ -33,4 +33,8 @@ export interface GroupActivityActions {
   volunteerRoles: LeaderGroupDetail["volunteerRoles"];
   confirm: ConfirmFn;
   showToast: (text: string) => void;
+  /** For an admin: earlier guests on a task's role whose name begins with what is typed (utils/guests.ts). */
+  guestNamesFor?: (taskId: string, typed: string) => string[];
+  /** For an admin: puts a name not in the register on a task as a guest. */
+  quickAssignGuest?: (taskId: string, name: string) => void;
 }
