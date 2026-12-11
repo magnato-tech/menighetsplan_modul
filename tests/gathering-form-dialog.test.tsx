@@ -149,30 +149,44 @@ describe("Det store skjemaet for et nytt arrangement", () => {
   describe("fra en mal", () => {
     test("uten maler sier skjemaet hvor en mal lages", () => {
       show();
-      expect(within(screen.getByRole("region", { name: "Start fra en mal" })).getByText(/Ingen maler er laget ennå/)).toBeTruthy();
+      const section = screen.getByRole("region", { name: "Hva slags arrangement" });
+      expect(within(section).getByText(/Ingen maler er laget ennå/)).toBeTruthy();
+      // What kind of event it is, is still chosen at the top
+      expect(within(section).getByLabelText("Dette er en gudstjeneste")).toBeTruthy();
     });
 
-    test("malen fyller inn skjemaet, og valget følger med når arrangementet opprettes", () => {
+    test("malen velges i en liste øverst, ved siden av om det er en gudstjeneste, og fyller inn skjemaet", () => {
       show({ date: "2026-10-18" }, { templates: [service, youth] });
-      const section = screen.getByRole("region", { name: "Start fra en mal" });
-      expect(within(section).getAllByRole("button", { name: /Gudstjeneste/ })[0].textContent).toContain("Kl. 11:00 · 18 programpunkter");
+      const section = screen.getByRole("region", { name: "Hva slags arrangement" });
+      const choice = within(section).getByLabelText("Mal") as HTMLSelectElement;
+      expect(choice.value).toBe("");
+      expect(Array.from(choice.options).map((option) => option.textContent)).toEqual([
+        "Ingen mal",
+        "Gudstjeneste (kl. 11:00 · 18 programpunkter)",
+        "Ungdomsmøte (kl. 19:00 · 0 programpunkter)",
+      ]);
+      // The choice of worship service stands in the same part, not further down
+      expect(within(section).getByLabelText("Dette er en gudstjeneste")).toBeTruthy();
+      expect(within(screen.getByRole("region", { name: "Om arrangementet" })).queryByLabelText("Dette er en gudstjeneste")).toBeNull();
 
-      fireEvent.click(within(section).getAllByRole("button", { name: /Ungdomsmøte/ })[0]);
+      fireEvent.change(choice, { target: { value: "mal-ungdom" } });
       expect((screen.getByLabelText("Tittel") as HTMLInputElement).value).toBe("Ungdomsmøte");
       expect((screen.getByLabelText("Starter kl.") as HTMLInputElement).value).toBe("19:00");
       expect((screen.getByLabelText("Slutter kl. (valgfritt)") as HTMLInputElement).value).toBe("21:00");
       expect((screen.getByLabelText("Dette er en gudstjeneste") as HTMLInputElement).checked).toBe(false);
-      expect(within(section).getAllByRole("button", { name: /Ungdomsmøte/ })[0].getAttribute("aria-pressed")).toBe("true");
+
+      fireEvent.change(choice, { target: { value: "mal-gudstjeneste" } });
+      expect((screen.getByLabelText("Dette er en gudstjeneste") as HTMLInputElement).checked).toBe(true);
 
       save();
-      expect(onSave.mock.calls[0][1]).toEqual({ templateId: "mal-ungdom", days: [] });
+      expect(onSave.mock.calls[0][1]).toEqual({ templateId: "mal-gudstjeneste", days: [] });
     });
 
     test("malen kan velges bort igjen: da opprettes arrangementet uten program og oppgaver", () => {
       show({ date: "2026-10-18" }, { templates: [service] });
-      const section = screen.getByRole("region", { name: "Start fra en mal" });
-      fireEvent.click(within(section).getAllByRole("button", { name: /Gudstjeneste/ })[0]);
-      fireEvent.click(screen.getByRole("button", { name: /Ikke bruk mal/ }));
+      fireEvent.change(screen.getByLabelText("Mal"), { target: { value: "mal-gudstjeneste" } });
+      fireEvent.change(screen.getByLabelText("Mal"), { target: { value: "" } });
+      expect(screen.getByText("Uten mal opprettes arrangementet uten program og oppgaver.")).toBeTruthy();
       save();
       expect(onSave.mock.calls[0][1].templateId).toBeNull();
       // What the template filled in, stands
@@ -182,6 +196,9 @@ describe("Det store skjemaet for et nytt arrangement", () => {
     test("malen kan redigeres fra skjemaet før arrangementet opprettes", () => {
       const onSaveTemplate = vi.fn(async (_template: GatheringTemplate) => true);
       show({ date: "2026-10-18" }, { templates: [service], templateEditor: { roles, withPlanner: true, onSave: onSaveTemplate } });
+      // The pencil comes once a template is chosen
+      expect(screen.queryByRole("button", { name: "Rediger malen Gudstjeneste" })).toBeNull();
+      fireEvent.change(screen.getByLabelText("Mal"), { target: { value: "mal-gudstjeneste" } });
       fireEvent.click(screen.getByRole("button", { name: "Rediger malen Gudstjeneste" }));
       expect(screen.getByRole("dialog", { name: /Rediger mal/ })).toBeTruthy();
       fireEvent.change(screen.getByLabelText("Navn på malen"), { target: { value: "Gudstjeneste søndag" } });
@@ -243,8 +260,7 @@ describe("Det store skjemaet for et nytt arrangement", () => {
 
     test("åpnet fra en mal for å planlegge en serie, står malen valgt og gjentakelsen på", () => {
       show({ title: "Gudstjeneste", date: "2026-10-18" }, { templates: [service], initialTemplateId: service.id, initialRepeat: true });
-      const section = screen.getByRole("region", { name: "Start fra en mal" });
-      expect(within(section).getAllByRole("button", { name: /Gudstjeneste/ })[0].getAttribute("aria-pressed")).toBe("true");
+      expect((screen.getByLabelText("Mal") as HTMLSelectElement).value).toBe(service.id);
       expect((within(series()).getByLabelText("Arrangementet gjentas") as HTMLInputElement).checked).toBe(true);
     });
   });
@@ -266,7 +282,9 @@ describe("Det store skjemaet for et arrangement som finnes", () => {
     );
 
     expect(screen.getByRole("heading", { name: "Rediger arrangement" })).toBeTruthy();
-    expect(screen.queryByRole("region", { name: "Start fra en mal" })).toBeNull();
+    expect(screen.queryByRole("region", { name: "Hva slags arrangement" })).toBeNull();
+    // A changed event has the choice of worship service under «Om arrangementet»
+    expect(screen.getByLabelText("Dette er en gudstjeneste")).toBeTruthy();
     expect(screen.queryByRole("region", { name: "Gjenta som serie" })).toBeNull();
 
     fireEvent.click(screen.getByLabelText("Arrangementet er avlyst"));
@@ -390,8 +408,7 @@ describe("Arrangementer i admin", () => {
     library.templates = [service];
     show();
     const form = openFullForm();
-    const malSection = within(form).getByRole("region", { name: "Start fra en mal" });
-    fireEvent.click(within(malSection).getAllByRole("button", { name: /Gudstjeneste/ })[0]);
+    fireEvent.change(within(form).getByLabelText("Mal"), { target: { value: "mal-gudstjeneste" } });
     fireEvent.change(within(form).getByLabelText("Dato"), { target: { value: "2026-10-18" } });
     fireEvent.click(within(form).getByRole("button", { name: "Opprett arrangement" }));
 
@@ -407,8 +424,7 @@ describe("Arrangementer i admin", () => {
     library.templates = [service];
     show();
     const form = openFullForm();
-    const malSection = within(form).getByRole("region", { name: "Start fra en mal" });
-    fireEvent.click(within(malSection).getAllByRole("button", { name: /Gudstjeneste/ })[0]);
+    fireEvent.change(within(form).getByLabelText("Mal"), { target: { value: "mal-gudstjeneste" } });
     fireEvent.change(within(form).getByLabelText("Dato"), { target: { value: "2026-10-18" } });
     fireEvent.click(within(form).getByLabelText("Arrangementet gjentas"));
     fireEvent.change(within(form).getByLabelText("Siste dato"), { target: { value: "2026-11-01" } });
@@ -430,8 +446,7 @@ describe("Arrangementer i admin", () => {
 
     const form = openFullForm();
     expect(within(form).queryByLabelText("Ansvarlig gruppe")).toBeNull();
-    const malSection = within(form).getByRole("region", { name: "Start fra en mal" });
-    fireEvent.click(within(malSection).getAllByRole("button", { name: /Gudstjeneste/ })[0]);
+    fireEvent.change(within(form).getByLabelText("Mal"), { target: { value: "mal-gudstjeneste" } });
     fireEvent.change(within(form).getByLabelText("Dato"), { target: { value: "2026-10-18" } });
     fireEvent.click(within(form).getByRole("button", { name: "Opprett arrangement" }));
 
