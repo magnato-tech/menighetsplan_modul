@@ -135,6 +135,16 @@ describe("Skjemaet for en mal", () => {
   const save = () => fireEvent.click(screen.getByRole("button", { name: "Lagre mal" }));
   const saved = () => onSave.mock.calls[0][0];
 
+  test("«Vis i Program» står på, og lagres av når det tas av", async () => {
+    show();
+    const box = screen.getByLabelText(/^Vis i Program på Min side/) as HTMLInputElement;
+    expect(box.checked).toBe(true);
+    fireEvent.click(box);
+    save();
+    await waitFor(() => expect(onSave).toHaveBeenCalled());
+    expect(saved().inProgramme).toBe(false);
+  });
+
   test("viser programmet med klokkeslett, minutter, tittel og rolle", () => {
     show();
     expect(screen.getByLabelText("Klokkeslett for punkt 1").textContent).toBe("10:45");

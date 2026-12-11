@@ -235,6 +235,20 @@ export const TemplateFormDialog: React.FC<TemplateFormDialogProps> = ({ isNew, i
                 <input type="checkbox" checked={template.isGudstjeneste} onChange={(e) => set({ isGudstjeneste: e.target.checked })} className="w-4 h-4 rounded border-slate-300" />
                 Dette er en gudstjeneste
               </label>
+              {template.visibility !== "intern" && (
+                <label className="flex items-start gap-2.5 text-sm text-slate-800 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={template.inProgramme !== false}
+                    onChange={(e) => set({ inProgramme: e.target.checked })}
+                    className="w-4 h-4 mt-0.5 rounded border-slate-300"
+                  />
+                  <span>
+                    Vis i Program på Min side
+                    <span className="block text-[11px] text-slate-500">Arrangementer som lages fra malen, står i programmet. Det kan endres for hvert arrangement.</span>
+                  </span>
+                </label>
+              )}
             </section>
 
             {withPlanner && (

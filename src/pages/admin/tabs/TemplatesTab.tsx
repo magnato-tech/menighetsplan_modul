@@ -119,6 +119,7 @@ export const TemplatesTab: React.FC<TemplatesTabProps> = ({ studio, showFeedback
                     «{template.title}» · kl. {template.time}
                     {template.durationMinutes > 0 && ` · ${template.durationMinutes} minutter`}
                     {template.location && ` · ${template.location}`}
+                    {template.visibility !== "intern" && template.inProgramme !== false && " · i Program"}
                   </p>
                   {withPlanner && (
                     <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-[var(--studio-muted)]">
