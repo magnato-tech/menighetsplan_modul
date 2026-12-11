@@ -1,8 +1,8 @@
-import React, { Suspense, lazy, useMemo, useRef, useState } from "react";
+import React, { Suspense, lazy, useEffect, useMemo, useRef, useState } from "react";
 import { AlertCircle, CalendarPlus, Edit3, EyeOff, Globe, Image as ImageIcon, LayoutTemplate, Plus, Repeat, Save, Star, Trash2, X } from "lucide-react";
 import type { GatheringVisibility, VolunteerRole } from "../../types";
 import { gatheringFormError, hasPresentation, type GatheringFormValues } from "../../utils/gatheringForm";
-import { formValuesFromTemplate, type GatheringTemplate } from "../../utils/gatheringTemplates";
+import { defaultTemplateOf, formValuesFromTemplate, type GatheringTemplate } from "../../utils/gatheringTemplates";
 import { TemplateFormDialog } from "./TemplateFormDialog";
 import { DEFAULT_LOCATION } from "../../utils/gatherings";
 import { SERIES_FREQUENCIES, SERIES_LIMIT, seriesDays, suggestedLastDay, type SeriesFrequency } from "../../utils/series";
@@ -38,6 +38,8 @@ interface GatheringFormDialogProps {
   templates?: GatheringTemplate[];
   /** The template the form is opened with, and whether it is opened to plan a series. */
   initialTemplateId?: string;
+  /** A blank new event: the congregation's default template (see Maler) is chosen once the templates are there. */
+  startFromDefaultTemplate?: boolean;
   initialRepeat?: boolean;
   /** The events that already stand in the calendar, so a series can say where it meets one. */
   existing?: { day: string; title: string }[];
@@ -88,6 +90,7 @@ export const GatheringFormDialog: React.FC<GatheringFormDialogProps> = ({
   openAt,
   templates = [],
   initialTemplateId,
+  startFromDefaultTemplate = false,
   initialRepeat = false,
   existing = [],
   templateEditor,
@@ -115,6 +118,21 @@ export const GatheringFormDialog: React.FC<GatheringFormDialogProps> = ({
     setValues(filled);
     if (hasPresentation(filled)) setWebsiteOpen(true);
   };
+  const startWithout = () => {
+    setTemplateId(null);
+    // Whether it is a worship service follows the template: without one, it is not
+    set({ isGudstjeneste: false });
+  };
+
+  // The templates are read after the form opens: the default is chosen when they come, once, and only
+  // while nothing is chosen or written yet
+  const defaultApplied = useRef(false);
+  useEffect(() => {
+    if (!isNew || !startFromDefaultTemplate || defaultApplied.current || templates.length === 0) return;
+    defaultApplied.current = true;
+    const fallback = defaultTemplateOf(templates);
+    if (fallback && templateId === null && !values.title) startFrom(fallback);
+  }, [templates]);
 
   // The series: how often, to which day, and the days that are left out
   const [repeats, setRepeats] = useState(initialRepeat);
@@ -143,7 +161,7 @@ export const GatheringFormDialog: React.FC<GatheringFormDialogProps> = ({
   };
 
   const chosenTemplate = templates.find((template) => template.id === templateId) ?? null;
-  // A new event says what kind it is at the top, beside the template; a changed one under «Om arrangementet»
+  // A new event is a worship service when its template is one; a changed one is marked here
   const worshipChoice = (
     <label className="flex items-center gap-2.5 text-sm text-slate-800 cursor-pointer">
       <input
@@ -199,7 +217,7 @@ export const GatheringFormDialog: React.FC<GatheringFormDialogProps> = ({
                         onChange={(e) => {
                           const template = templates.find((candidate) => candidate.id === e.target.value);
                           if (template) startFrom(template);
-                          else setTemplateId(null);
+                          else startWithout();
                         }}
                         className={field}
                       >
@@ -223,13 +241,14 @@ export const GatheringFormDialog: React.FC<GatheringFormDialogProps> = ({
                       )}
                     </div>
                     <p className="mt-1.5 text-xs text-slate-600">
-                      {chosenTemplate
-                        ? "Malen fyller inn skjemaet, og arrangementet får malens program og oppgaver. Alt kan endres etterpå."
-                        : "Uten mal opprettes arrangementet uten program og oppgaver."}
+                      {!chosenTemplate
+                        ? "Uten mal opprettes arrangementet uten program og oppgaver."
+                        : chosenTemplate.isGudstjeneste
+                        ? "En gudstjeneste. Malen fyller inn skjemaet, og arrangementet får malens program og oppgaver. Alt kan endres etterpå."
+                        : "Malen fyller inn skjemaet, og arrangementet får malens program og oppgaver. Alt kan endres etterpå."}
                     </p>
                   </div>
                 )}
-                {worshipChoice}
               </section>
             )}
 

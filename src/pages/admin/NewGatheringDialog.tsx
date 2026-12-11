@@ -17,6 +17,8 @@ interface NewGatheringDialogProps {
   /** What the form starts with: what was written in the quick form, or a template's fields. */
   initial: GatheringFormValues;
   initialTemplateId?: string;
+  /** A blank new event: starts from the default template, if the congregation has chosen one. */
+  startFromDefaultTemplate?: boolean;
   initialRepeat?: boolean;
   externalCalendarUid?: string;
   onCreated?: (gathering: Gathering) => void;
@@ -28,7 +30,7 @@ interface NewGatheringDialogProps {
  * from, and with what already stands in the calendar. It stores what the form asks for: one
  * event or a whole series, each with the programme and the tasks of the template.
  */
-export const NewGatheringDialog: React.FC<NewGatheringDialogProps> = ({ studio, showFeedback, initial, initialTemplateId, initialRepeat, externalCalendarUid, onCreated, onClose }) => {
+export const NewGatheringDialog: React.FC<NewGatheringDialogProps> = ({ studio, showFeedback, initial, initialTemplateId, startFromDefaultTemplate, initialRepeat, externalCalendarUid, onCreated, onClose }) => {
   const { adminGatherings, adminGroups, adminVolunteerRoles } = studio;
   const { templates } = useGatheringTemplates();
   const withPlanner = hasPlanner(useLevel());
@@ -78,6 +80,7 @@ export const NewGatheringDialog: React.FC<NewGatheringDialogProps> = ({ studio, 
       showGroup={withPlanner}
       templates={templates}
       initialTemplateId={initialTemplateId}
+      startFromDefaultTemplate={startFromDefaultTemplate}
       initialRepeat={initialRepeat}
       existing={existing}
       templateEditor={{

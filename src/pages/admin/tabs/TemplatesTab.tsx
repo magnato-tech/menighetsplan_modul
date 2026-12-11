@@ -1,9 +1,9 @@
 import React, { useState } from "react";
-import { Clock, Edit2, LayoutTemplate, ListChecks, Plus, Repeat, Trash2 } from "lucide-react";
+import { Clock, Edit2, LayoutTemplate, ListChecks, Plus, Repeat, Star, Trash2 } from "lucide-react";
 import { TemplateFormDialog } from "../../../components/gathering/TemplateFormDialog";
 import { useGatheringTemplates } from "../../../hooks/useGatheringTemplates";
 import { useLevel } from "../../../hooks/useLevel";
-import { deleteGatheringTemplate, saveGatheringTemplate } from "../../../services/gatheringTemplates";
+import { chooseDefaultTemplate, deleteGatheringTemplate, saveGatheringTemplate } from "../../../services/gatheringTemplates";
 import { defaultGroupId, newGatheringForm } from "../../../utils/gatheringForm";
 import { formValuesFromTemplate, standardServiceTemplate, tasksOfTemplate, type GatheringTemplate } from "../../../utils/gatheringTemplates";
 import { newId } from "../../../utils/id";
@@ -46,6 +46,10 @@ export const TemplatesTab: React.FC<TemplatesTabProps> = ({ studio, showFeedback
 
   const addStandard = async () => {
     if (await saveGatheringTemplate(standardServiceTemplate(adminVolunteerRoles))) showFeedback("Standardmalen for gudstjeneste er lagt inn. Tilpass den til deres egen gudstjeneste.");
+  };
+  const makeDefault = async (template: GatheringTemplate | null) => {
+    if (!(await chooseDefaultTemplate(templates, template?.id ?? null))) return;
+    showFeedback(template ? `«${template.name}» er valgt når du lager et nytt arrangement` : "Nytt arrangement starter uten mal");
   };
   const remove = async (template: GatheringTemplate) => {
     if (!(await confirmInPage(`Vil du slette malen «${template.name}»? Arrangementer som er laget fra den, blir stående.`, { yes: "Slett", danger: true }))) return;
@@ -101,7 +105,16 @@ export const TemplatesTab: React.FC<TemplatesTabProps> = ({ studio, showFeedback
                 className="p-5 rounded-2xl bg-[var(--studio-surface)] border border-[var(--studio-border)] flex flex-col sm:flex-row sm:items-center justify-between gap-4"
               >
                 <div className="space-y-1 min-w-0">
-                  <h3 className="font-bold text-[var(--studio-text)] text-base">{template.name}</h3>
+                  <h3 className="font-bold text-[var(--studio-text)] text-base flex flex-wrap items-center gap-2">
+                    {template.name}
+                    {template.isDefault && (
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-indigo-500/15 text-indigo-300 text-[11px] font-bold">
+                        <Star className="w-3 h-3" aria-hidden="true" />
+                        Standard
+                      </span>
+                    )}
+                  </h3>
+                  {template.isDefault && <p className="text-[11px] text-[var(--studio-muted)]">Står valgt når du lager et nytt arrangement.</p>}
                   <p className="text-xs text-[var(--studio-muted)]">
                     «{template.title}» · kl. {template.time}
                     {template.durationMinutes > 0 && ` · ${template.durationMinutes} minutter`}
@@ -129,6 +142,14 @@ export const TemplatesTab: React.FC<TemplatesTabProps> = ({ studio, showFeedback
                   >
                     <Repeat className="w-3.5 h-3.5" />
                     <span>Planlegg serie</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => void makeDefault(template.isDefault ? null : template)}
+                    className="px-3 py-1.5 rounded-lg bg-[var(--studio-bg)] hover:bg-[var(--studio-hover)] border border-[var(--studio-border)] text-[var(--studio-text)] font-semibold flex items-center gap-1.5 cursor-pointer"
+                  >
+                    <Star className="w-3.5 h-3.5" />
+                    <span>{template.isDefault ? "Ikke standard" : "Bruk som standard"}</span>
                   </button>
                   <button
                     type="button"

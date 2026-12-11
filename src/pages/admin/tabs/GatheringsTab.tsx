@@ -141,7 +141,8 @@ export const GatheringsTab: React.FC<GatheringsTabProps> = ({ studio, showFeedba
   const groups = adminGroups.map(({ group }) => group);
   const responsibleGroupId = defaultGroupId(groups, adminGatherings.map((item) => item.gathering));
   const [fullForm, setFullForm] = useState<GatheringFormValues | null>(null);
-  const openFullForm = (date?: string) => setFullForm(newGatheringForm({ groupId: responsibleGroupId, ...(date ? { date } : {}) }));
+  // Whether it is a worship service follows the template chosen in the form (the default template, if there is one)
+  const openFullForm = (date?: string) => setFullForm(newGatheringForm({ groupId: responsibleGroupId, isGudstjeneste: false, ...(date ? { date } : {}) }));
   // Opened from «Opprett ny gudstjeneste eller samling» on the overview
   useEffect(() => {
     if (!createRequested) return;
@@ -527,7 +528,7 @@ export const GatheringsTab: React.FC<GatheringsTabProps> = ({ studio, showFeedba
       </div>
 
       {fullForm && (
-        <NewGatheringDialog studio={studio} showFeedback={showFeedback} initial={fullForm} onClose={() => setFullForm(null)} />
+        <NewGatheringDialog studio={studio} showFeedback={showFeedback} initial={fullForm} startFromDefaultTemplate onClose={() => setFullForm(null)} />
       )}
 
       {staffedDialog}
