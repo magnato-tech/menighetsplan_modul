@@ -1,5 +1,5 @@
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { Check, ChevronDown, CircleDashed, Clock, Info, Users } from "lucide-react";
+import { Check, ChevronDown, CircleDashed, Clock, Info, LayoutGrid, Table2, Users } from "lucide-react";
 import type { GatheringDetail, EditableTask, InstructionTarget } from "./gatheringDetail";
 import {
   needsAction,
@@ -14,11 +14,14 @@ import {
 import { isUndistributed } from "../../utils/roleTeams";
 import { columnCountFor, masonryColumns } from "../../utils/masonry";
 import { StaffingRosterRowCard, type AssignMode } from "./StaffingRosterRowCard";
+import { StaffingTable } from "./StaffingTable";
+import { readStoredFlag, writeStoredFlag } from "../../utils/storedFlag";
 import { AssignPersonDialog } from "./AssignPersonDialog";
 import { InstructionDialog } from "./InstructionDialog";
 import { EditTaskDialog } from "./EditTaskDialog";
 import { TeamCardDialog } from "./TeamCardDialog";
 import type { PersonResponse } from "./PersonAssignmentMenu";
+import type { Person } from "../../types";
 
 interface StaffingViewProps {
   detail: GatheringDetail;
@@ -44,6 +47,8 @@ const DONE_TEXT: Record<"confirmed" | "pending" | "withdrawn" | "declined", stri
 };
 
 const NO_TEAM = "uten-team";
+/** Whether «Bemanning» is shown as a table, remembered in the browser. */
+const TABLE_KEY = "menighetsplan:bemanning-tabell";
 const teamKeyOf = (row: RosterRow) => row.groupId ?? NO_TEAM;
 
 /** From `md` the teams start open; on a phone they start folded. Read once, when the view opens. */
@@ -90,6 +95,11 @@ export const StaffingView: React.FC<StaffingViewProps> = ({
   const [fillingSlot, setFillingSlot] = useState<string | null>(null);
   // The team whose card is open in the popup. Only one at a time.
   const [openTeamId, setOpenTeamId] = useState<string | null>(null);
+  const [asTable, setAsTable] = useState(() => readStoredFlag(TABLE_KEY, false));
+  const chooseTable = (table: boolean) => {
+    setAsTable(table);
+    writeStoredFlag(TABLE_KEY, table);
+  };
 
   // Teams the reader has folded or opened. The others start as the screen says (see startsOpen).
   const [wide] = useState(startsOpen);
@@ -138,7 +148,7 @@ export const StaffingView: React.FC<StaffingViewProps> = ({
     const observer = new ResizeObserver(read);
     observer.observe(el);
     return () => observer.disconnect();
-  }, [hasRows, width]);
+  }, [hasRows, width, asTable]);
   const columnCount = columnCountFor(width ?? measuredWidth);
   const heights = shownTeams.map(({ team, shown }) => estimatedTeamHeight(shown, isOpen(team.groupId ?? NO_TEAM)));
   const columns = masonryColumns(heights, columnCount);
@@ -153,12 +163,12 @@ export const StaffingView: React.FC<StaffingViewProps> = ({
   // Scroll to the role once for each pick, when its team is open
   useEffect(() => {
     if (!focusTaskId || !scrollKey || scrolledTo.current === scrollKey) return;
-    if (focusKey && !(overrides.get(focusKey) ?? wide)) return;
-    const target = document.getElementById(`roster-${focusTaskId}`);
+    if (!asTable && focusKey && !(overrides.get(focusKey) ?? wide)) return;
+    const target = document.getElementById(asTable ? `roster-table-${focusTaskId}` : `roster-${focusTaskId}`);
     if (!target) return;
     scrolledTo.current = scrollKey;
     target.scrollIntoView({ block: "center", behavior: "smooth" });
-  }, [scrollKey, focusTaskId, focusKey, overrides, wide, teams, filterOn]);
+  }, [scrollKey, focusTaskId, focusKey, overrides, wide, teams, filterOn, asTable]);
 
   // Escape closes the choice of a free slot
   useEffect(() => {
@@ -193,6 +203,18 @@ export const StaffingView: React.FC<StaffingViewProps> = ({
       showToast(`${personName || "Personen"} er slettet fra oppgaven.`);
     } else {
       showToast(res.error || "Kunne ikke slette.");
+    }
+  };
+
+  // From the field in the table: the person goes straight on, as the sheet from «Fyll plassen» does it
+  const handlePick = (taskId: string, person: Person, mode: AssignMode) => {
+    const res = detail.assignTaskToPerson(taskId, person.id, mode);
+    const roleTitle = rows.find((row) => row.task.id === taskId)?.roleTitle ?? "oppgaven";
+    if (res.success) {
+      hold(taskId);
+      showToast(mode === "confirmed" ? `${person.name} er tildelt ${roleTitle}.` : `${person.name} er forespurt som ${roleTitle}.`);
+    } else {
+      showToast(res.error || "Kunne ikke lagre.");
     }
   };
 
@@ -323,6 +345,8 @@ export const StaffingView: React.FC<StaffingViewProps> = ({
         >
           {anyNeedsAction ? "Vis bare det som må ordnes" : "Alt er dekket"}
         </button>
+        {!asTable && (
+        <>
         <button
           type="button"
           onClick={() => setTeamsOpen(allTeamKeys, true)}
@@ -337,9 +361,37 @@ export const StaffingView: React.FC<StaffingViewProps> = ({
         >
           Fold sammen alle
         </button>
+        </>
+        )}
+        <div role="group" aria-label="Vis bemanningen som" className="ml-auto inline-flex rounded-full border border-slate-300 bg-white p-0.5">
+          {([false, true] as const).map((table) => (
+            <button
+              key={String(table)}
+              type="button"
+              aria-pressed={asTable === table}
+              onClick={() => chooseTable(table)}
+              className={`min-h-10 px-3 inline-flex items-center gap-1.5 rounded-full text-sm font-semibold cursor-pointer ${
+                asTable === table ? "bg-slate-800 text-white" : "text-slate-700 hover:bg-slate-50"
+              }`}
+            >
+              {table ? <Table2 className="w-4 h-4" aria-hidden /> : <LayoutGrid className="w-4 h-4" aria-hidden />}
+              {table ? "Tabell" : "Kort"}
+            </button>
+          ))}
+        </div>
       </div>
 
       {/* As many team columns as the width holds, each at least 20rem. A card goes into the shortest column, so no gaps */}
+      {asTable ? (
+        <StaffingTable
+          detail={detail}
+          teams={shownTeams}
+          canAdminister={canAdminister}
+          highlightTaskId={highlightTaskId}
+          onPick={handlePick}
+          onRemove={handleRemove}
+        />
+      ) : (
       <div ref={columnsRef} className="flex items-start gap-4">
         {columns.map((indexes, column) => (
           <div key={column} data-staffing-column className="min-w-0 flex-1 flex flex-col gap-4">
@@ -347,6 +399,7 @@ export const StaffingView: React.FC<StaffingViewProps> = ({
           </div>
         ))}
       </div>
+      )}
 
       {assigning && (
         <AssignPersonDialog

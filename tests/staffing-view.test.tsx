@@ -396,3 +396,72 @@ describe("Teamkortet i en popup", () => {
     expect(screen.queryByRole("button", { name: "Åpne teamet Møtevert" })).toBeNull();
   });
 });
+
+describe("Bemanning som tabell", () => {
+  afterEach(() => window.localStorage.clear());
+
+  const people = [
+    { id: "p-anna", name: "Anna Ask", globalRole: "member" as const },
+    { id: "p-arne", name: "Arne Berg", globalRole: "member" as const },
+    { id: "p-bodil", name: "Bodil Bø", globalRole: "member" as const },
+  ];
+  const assignTaskToPerson = vi.fn(() => ({ success: true }));
+  const removeAssignment = vi.fn(() => ({ success: true }));
+  const tableDetail = {
+    ...detail,
+    removeAssignment,
+    assignTaskToPerson,
+    gathering: { id: "g", startsAt: "2026-10-18T09:00:00.000Z" },
+    tasksWithDetails: details,
+    membersOf: () => people,
+    groupMembers: people,
+    allPersons: people,
+  } as unknown as GatheringDetail;
+  const showTable = (canAdminister = true) => {
+    render(<StaffingView detail={tableDetail} rows={rowsOf(details)} canAdminister={canAdminister} showToast={() => undefined} />);
+    fireEvent.click(screen.getByRole("button", { name: "Tabell" }));
+  };
+  const line = (role: string) => screen.getByRole("rowheader", { name: new RegExp(`^${role}`) }).closest("tr")!;
+
+  test("én linje per rolle under teamet, med navnene på den, og valget huskes", () => {
+    showTable();
+    const barnekirke = line("Barnekirke");
+    expect(barnekirke.textContent).toContain("Berit Barn");
+    expect(barnekirke.textContent).toContain("Forfall · 1 ledig");
+    // Those who pulled out or said no are not among the names
+    expect(barnekirke.textContent).not.toContain("Frode Forfall");
+    expect(line("Kirkekaffe").textContent).not.toContain("Kari Kjøkken");
+    expect(line("Taler").textContent).toContain("venter på svar");
+    expect(screen.getByRole("columnheader", { name: "Møtevert" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Fold ut alle" })).toBeNull();
+
+    cleanup();
+    render(<StaffingView detail={tableDetail} rows={rowsOf(details)} canAdminister showToast={() => undefined} />);
+    expect(screen.getByRole("table")).toBeTruthy();
+  });
+
+  test("× tar personen av, og et navn fra feltet settes på som tildelt eller forespurt", () => {
+    showTable();
+    fireEvent.click(screen.getByRole("button", { name: "Ta Lars Lyd av Lovsang" }));
+    expect(removeAssignment).toHaveBeenCalledWith("Lovsang-0");
+
+    const field = screen.getByRole("combobox", { name: "Legg til person på Møtevert" });
+    fireEvent.focus(field);
+    fireEvent.change(field, { target: { value: "A" } });
+    const list = within(screen.getByRole("listbox", { name: "Personer til Møtevert" }));
+    expect(list.queryByText("Bodil Bø")).toBeNull();
+    fireEvent.click(list.getByText("Arne Berg"));
+    expect(assignTaskToPerson).toHaveBeenCalledWith("Møtevert", "p-arne", "confirmed");
+
+    fireEvent.focus(screen.getByRole("combobox", { name: "Legg til person på Møtevert" }));
+    fireEvent.click(screen.getByRole("button", { name: "Forespør Anna Ask" }));
+    expect(assignTaskToPerson).toHaveBeenCalledWith("Møtevert", "p-anna", "pending");
+  });
+
+  test("en leder kan bare endre rollene til sitt eget team", () => {
+    showTable(false);
+    expect(screen.queryByRole("combobox", { name: "Legg til person på Møtevert" })).toBeNull();
+    expect(screen.queryByRole("button", { name: /^Ta .* av Taler$/ })).toBeNull();
+    expect(screen.getByRole("combobox", { name: "Legg til person på Barnekirke" })).toBeTruthy();
+  });
+});

@@ -2,8 +2,7 @@ import React, { useMemo, useState } from "react";
 import { X, Search, UserPlus, Send, AlertTriangle, ArrowLeftRight } from "lucide-react";
 import type { Person } from "../../types";
 import { GatheringDetail } from "./gatheringDetail";
-import { nameStartsWith, suggestedLeaderIds } from "../../utils/roleStaffing";
-import { holdsSlot } from "../../utils/staffing";
+import { assignCandidates, type AssignCandidate } from "../../utils/assignCandidates";
 import type { AssignMode } from "./StaffingRosterRowCard";
 
 interface AssignPersonDialogProps {
@@ -15,17 +14,6 @@ interface AssignPersonDialogProps {
   canAdminister: boolean;
   showToast: (text: string) => void;
   onClose: () => void;
-}
-
-interface Candidate {
-  person: Person;
-  /** On leave the day of the gathering. */
-  away?: string;
-  /** Already on another role at the same gathering. */
-  otherRole?: string;
-  suggested: boolean;
-  /** Not on the role's team: steps in for the day. Only said when the role has a team. */
-  substitute: boolean;
 }
 
 /**
@@ -48,45 +36,19 @@ export const AssignPersonDialog: React.FC<AssignPersonDialogProps> = ({
   const taskGroup = activeTask?.taskGroup;
   const roleTitle = activeTask?.task.title ?? "oppgaven";
 
-  const { team, others } = useMemo(() => {
-    const onThisTask = new Set(activeTask?.assignedPersons.filter((p) => holdsSlot(p.assignment)).map((p) => p.assignment.personId));
-    const leaderIds = new Set(suggestedLeaderIds(taskGroup));
-    const day = gathering?.startsAt ? gathering.startsAt.split("T")[0] : "";
-    // Who already holds another role at this gathering
-    const otherRoles = new Map<string, string>();
-    for (const td of tasksWithDetails) {
-      if (td.task.id === taskId) continue;
-      for (const p of td.assignedPersons) if (holdsSlot(p.assignment)) otherRoles.set(p.assignment.personId, td.task.title);
-    }
-    const teamPeople = taskGroup ? membersOf(taskGroup) : canAdminister ? [] : groupMembers;
-    const teamIds = new Set(teamPeople.map((p) => p.id));
-    // The names that begin with what is typed: one letter gives the people whose name starts with it
-    const matches = (p: Person) => nameStartsWith(p.name, query);
-    const toCandidate = (person: Person, substitute = false): Candidate => {
-      const period = day ? person.unavailablePeriods?.find((p) => day >= p.from && day <= p.to) : undefined;
-      return {
-        person,
-        away: period ? period.reason || "Borte" : undefined,
-        otherRole: otherRoles.get(person.id),
-        suggested: leaderIds.has(person.id),
-        substitute,
-      };
-    };
-    // Available first, then those on another role, then those away; suggested leaders first within each
-    const rank = (c: Candidate) => (c.away ? 2 : c.otherRole ? 1 : 0);
-    const sort = (list: Candidate[]) =>
-      list.sort(
-        (a, b) =>
-          rank(a) - rank(b) || Number(b.suggested) - Number(a.suggested) || a.person.name.localeCompare(b.person.name, "nb")
-      );
-    const pick = (list: Person[], substitute = false) =>
-      sort(list.filter((p) => !onThisTask.has(p.id) && matches(p)).map((p) => toCandidate(p, substitute)));
-    return {
-      team: pick(teamPeople),
-      // Someone from outside the team is a substitute for the day, when the role has a team to be outside of
-      others: canAdminister ? pick(allPersons.filter((p) => !teamIds.has(p.id)), Boolean(taskGroup)) : [],
-    };
-  }, [activeTask, taskGroup, gathering, tasksWithDetails, taskId, membersOf, canAdminister, groupMembers, allPersons, query]);
+  const { team, others } = useMemo(
+    () =>
+      assignCandidates({
+        taskId,
+        tasks: tasksWithDetails,
+        day: gathering?.startsAt ? gathering.startsAt.split("T")[0] : "",
+        teamPeople: taskGroup ? membersOf(taskGroup) : canAdminister ? [] : groupMembers,
+        allPersons,
+        canAdminister,
+        query,
+      }),
+    [taskGroup, gathering, tasksWithDetails, taskId, membersOf, canAdminister, groupMembers, allPersons, query]
+  );
 
   const choose = (person: Person) => {
     const res = assignTaskToPerson(taskId, person.id, mode);
@@ -98,7 +60,7 @@ export const AssignPersonDialog: React.FC<AssignPersonDialogProps> = ({
     }
   };
 
-  const renderList = (list: Candidate[]) =>
+  const renderList = (list: AssignCandidate[]) =>
     list.map(({ person, away, otherRole, suggested, substitute }) => (
       <li key={person.id}>
         <button
