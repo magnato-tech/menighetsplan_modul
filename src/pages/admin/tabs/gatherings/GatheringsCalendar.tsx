@@ -4,7 +4,7 @@ import { ChevronLeft, ChevronRight, Plus } from "lucide-react";
 import type { AdminGatheringItem } from "../../../../hooks/useAppHooks";
 import type { Gathering } from "../../../../types";
 import { dayBounds, isContinuationDay, lastsMoreThanOneDay, monthLabel } from "../../../../utils/calendarMonth";
-import { calendarKindOf, defaultMonthDay, dayKey, monthWeeks, weekDays, weekNumber, type CalendarKind } from "../../../../utils/adminCalendar";
+import { calendarKindOf, dayHours, defaultMonthDay, dayKey, monthWeeks, weekDays, weekHourRange, weekNumber, type CalendarKind, type TimedEvent } from "../../../../utils/adminCalendar";
 import { locationOf } from "../../../../utils/gatherings";
 import { visibilityOf } from "../../../../utils/visibility";
 import type { CalendarMonthCell } from "../../../../utils/calendarMonth";
@@ -74,6 +74,48 @@ const EventPill: React.FC<{ item: AdminGatheringItem; day: Date }> = ({ item, da
       {missing && <span className="w-1.5 h-1.5 shrink-0 rounded-full bg-rose-400 ring-1 ring-white" aria-label="Mangler frivillige" />}
       {time && <span className="shrink-0 tabular-nums opacity-90">{time}</span>}
       <span className="truncate">{g.title}</span>
+    </Link>
+  );
+};
+
+/** How tall one hour is in the week, in pixels. */
+const HOUR_HEIGHT = 44;
+const twoDigits = (n: number) => String(n).padStart(2, "0");
+const clockOfMinute = (minute: number) => `${twoDigits(Math.floor(minute / 60) % 24)}:${twoDigits(minute % 60)}`;
+
+/**
+ * One event in the week, on its hours: as tall as it lasts, and beside the events it overlaps. Time and
+ * title, and the place when there is room. It opens the event, as the pill does.
+ */
+const EventBlock: React.FC<{ item: AdminGatheringItem; placed: TimedEvent; fromMinute: number }> = ({ item, placed, fromMinute }) => {
+  const g = item.gathering;
+  const internal = visibilityOf(g) === "intern";
+  const missing = item.totalTasks > 0 && item.staffing.color === "red";
+  const height = ((placed.endMinute - placed.startMinute) / 60) * HOUR_HEIGHT;
+  const width = 100 / placed.columns;
+  const time = g.endsAt ? `${clockOfMinute(placed.startMinute)}–${clockOfMinute(placed.endMinute)}` : clockOfMinute(placed.startMinute);
+  return (
+    <Link
+      to={`/admin/samling/${g.id}?vis=bemanning`}
+      onClick={(event) => event.stopPropagation()}
+      title={`${time} ${g.title}${internal ? " (kun intern)" : ""}${missing ? ` · mangler ${item.missingStaffingCount} frivillige` : ""}`}
+      data-calendar-event={g.id}
+      style={{
+        top: ((placed.startMinute - fromMinute) / 60) * HOUR_HEIGHT,
+        height: Math.max(height - 2, 16),
+        left: `calc(${placed.column * width}% + 2px)`,
+        width: `calc(${width}% - 4px)`,
+      }}
+      className={`absolute overflow-hidden px-1.5 py-0.5 rounded-md text-[10px] leading-tight font-semibold text-white shadow-sm hover:brightness-110 hover:z-10 ${
+        KIND_COLORS[calendarKindOf(g, item.group)]
+      } ${internal ? "opacity-70 ring-1 ring-inset ring-white/60" : ""} ${g.cancelled ? "line-through opacity-60" : ""}`}
+    >
+      <span className="flex items-center gap-1 min-w-0">
+        {missing && <span className="w-1.5 h-1.5 shrink-0 rounded-full bg-rose-400 ring-1 ring-white" aria-label="Mangler frivillige" />}
+        <span className="truncate">{g.title}</span>
+      </span>
+      <span className="block tabular-nums opacity-90 truncate">{time}</span>
+      {height >= 3 * 14 && <span className="block opacity-90 truncate font-normal">{locationOf(g)}</span>}
     </Link>
   );
 };
@@ -306,34 +348,79 @@ export const GatheringsCalendar: React.FC<GatheringsCalendarProps> = ({ items, m
     );
   }
 
-  // The week: seven columns, so the whole week is on the screen. A phone never gets the week.
+  // The week: the hours down the left, and each event on its time, as tall as it lasts, as in Google
+  // Calendar. Events that take the whole day stand above the hours. A phone never gets the week.
+  const hours = days.map(dayHours);
+  const range = weekHourRange(hours);
+  const fromMinute = range.from * 60;
+  const hourCount = range.to - range.from;
+  const hasAllDay = hours.some((day) => day.allDay.length > 0);
+  const columns = "grid grid-cols-[3rem_repeat(7,minmax(0,1fr))]";
+  const now = new Date();
+  const nowMinute = now.getHours() * 60 + now.getMinutes();
   return (
     <div className={frame} data-calendar-view="week">
       {header}
-      <div className="grid grid-cols-7 divide-x divide-[var(--studio-border)]">
-        {days.map((cell, index) => {
-          const dayItems = itemsOf(cell);
-          return (
-            <div
-              key={dayKey(cell.date)}
-              {...dayProps(cell, onNewOnDay)}
-              className="group cursor-pointer hover:bg-[var(--studio-hover)]/40 min-h-[220px] p-1.5 space-y-1"
-            >
-              <div className="flex items-center justify-between">
-                <span className={`text-[10px] font-bold uppercase ${cell.isToday ? "text-[var(--studio-accent-text)]" : "text-[var(--studio-muted)]"}`}>
-                  {WEEKDAYS[index]}
-                </span>
-                <DayNumber cell={cell} />
-                <NewButton cell={cell} onNewOnDay={onNewOnDay} />
-              </div>
-              <div className="space-y-0.5">
-                {dayItems.map((item) => (
-                  <EventPill key={item.gathering.id} item={item} day={cell.date} />
-                ))}
-              </div>
+      <div className={`${columns} border-b border-[var(--studio-border)]`}>
+        <div />
+        {days.map((cell, index) => (
+          <div key={dayKey(cell.date)} className="group flex items-center justify-between gap-1 px-1.5 py-1 border-l border-[var(--studio-border)]">
+            <span className={`text-[10px] font-bold uppercase ${cell.isToday ? "text-[var(--studio-accent-text)]" : "text-[var(--studio-muted)]"}`}>{WEEKDAYS[index]}</span>
+            <DayNumber cell={cell} />
+            <NewButton cell={cell} onNewOnDay={onNewOnDay} />
+          </div>
+        ))}
+      </div>
+      {hasAllDay && (
+        <div className={`${columns} border-b border-[var(--studio-border)]`} data-calendar-all-day>
+          <div className="px-1 py-1 text-[9px] font-bold uppercase text-[var(--studio-muted)] leading-tight">Hele dagen</div>
+          {days.map((cell, index) => (
+            <div key={dayKey(cell.date)} className="p-1 space-y-0.5 border-l border-[var(--studio-border)] min-w-0">
+              {hours[index].allDay.map((g) => {
+                const item = byId.get(g.id);
+                return item ? <EventPill key={g.id} item={item} day={cell.date} /> : null;
+              })}
             </div>
-          );
-        })}
+          ))}
+        </div>
+      )}
+      <div className={columns} data-calendar-hours>
+        <div className="relative" style={{ height: hourCount * HOUR_HEIGHT }}>
+          {Array.from({ length: hourCount }, (_, i) => (
+            <span
+              key={i}
+              className="absolute right-1.5 -translate-y-1/2 text-[10px] tabular-nums text-[var(--studio-muted)]"
+              style={{ top: i * HOUR_HEIGHT }}
+            >
+              {i === 0 ? "" : `${twoDigits(range.from + i)}:00`}
+            </span>
+          ))}
+        </div>
+        {days.map((cell, index) => (
+          <div
+            key={dayKey(cell.date)}
+            {...dayProps(cell, onNewOnDay)}
+            className="relative border-l border-[var(--studio-border)] cursor-pointer hover:bg-[var(--studio-hover)]/40"
+            style={{
+              height: hourCount * HOUR_HEIGHT,
+              backgroundImage: `repeating-linear-gradient(to bottom, transparent 0, transparent ${HOUR_HEIGHT - 1}px, var(--studio-border) ${HOUR_HEIGHT - 1}px, var(--studio-border) ${HOUR_HEIGHT}px)`,
+            }}
+          >
+            {hours[index].timed.map((placed) => {
+              const item = byId.get(placed.gathering.id);
+              return item ? <EventBlock key={placed.gathering.id} item={item} placed={placed} fromMinute={fromMinute} /> : null;
+            })}
+            {cell.isToday && nowMinute >= fromMinute && nowMinute <= range.to * 60 && (
+              <div
+                aria-hidden="true"
+                className="absolute left-0 right-0 h-0.5 bg-rose-500 pointer-events-none z-20"
+                style={{ top: ((nowMinute - fromMinute) / 60) * HOUR_HEIGHT }}
+              >
+                <span className="absolute -left-1 -top-1 w-2.5 h-2.5 rounded-full bg-rose-500" />
+              </div>
+            )}
+          </div>
+        ))}
       </div>
     </div>
   );
