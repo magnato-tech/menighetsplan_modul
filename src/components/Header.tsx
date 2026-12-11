@@ -1,6 +1,7 @@
 import React from "react";
 import { Link, useLocation } from "react-router-dom";
 import { AccountMenu } from "./AccountMenu";
+import { CalendarSubscribeMenu } from "./CalendarSubscribeMenu";
 import { ChurchSiteLink } from "./ChurchSiteLink";
 import { useCms } from "../context/CmsContext";
 import { useFirebase } from "../context/FirebaseDataContext";
@@ -56,8 +57,12 @@ export const Header: React.FC = () => {
             </div>
           </ChurchSiteLink>
 
-          {/* Who is signed in, and the way out: behind the round mark with the initials */}
-          <AccountMenu />
+          <div className="flex items-center gap-2 shrink-0">
+            {/* The congregation's public calendar, to subscribe to in one's own calendar */}
+            <CalendarSubscribeMenu />
+            {/* Who is signed in, and the way out: behind the round mark with the initials */}
+            <AccountMenu />
+          </div>
         </div>
 
         {/* Navigation Tabs (Min side / Admin Studio). The groups are on Min side, under Mine grupper */}
